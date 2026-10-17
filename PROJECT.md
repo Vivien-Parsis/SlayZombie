@@ -1,0 +1,234 @@
+# SlayZombie
+
+SlayZombie est un jeu solo de type fps. Mon inspiration principal est les jeu doom (1/2).
+Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un survivant qui doit survivre face a des vagues successives de morts-vivants. 
+
+## Techno
+
+- **Architecture** : Application front-end exécutable dans le navigateur et sous forme d'application desktop
+- **Langages** : JavaScript (ES6+), HTML5, CSS3
+- **Moteur 3D & Sprites** : Three.js (rendu 3D, billboarding 2D avec `THREE.Sprite`, textures pixel art nettes via `NearestFilter`, caméra FPS via `PointerLockControls`)
+- **Bundler & Outillage** : Vite
+- **Application Desktop** : Electron
+- **Physique & Collisions** : Détection AABB (Axis-Aligned Bounding Box) custom pour des déplacements rapides et réactifs type Doom 
+- **Audio** : Web Audio API / Howler.js (support de l'audio 3D spatialisé)
+- **Déploiement Web** : Docker (serveur Nginx Alpine multi-stage)
+
+## Contrainte 
+
+- jeu premiere personne en 3D
+- graphisme des sprites en 2D, les mobs regardes les joueurs. (comme dans doom 1/2)
+- monde en 3D (comme dans doom 1/2)
+- colision avec mur et mobs
+- saut : touche espace, avec gravité et hauteur/vitesse de saut configurables (`player.json`). Le joueur ne peut sauter que s'il est au sol (pas de double saut), peut franchir les petits obstacles (hauteur ≤ hauteur de saut) et ne peut pas traverser les murs hauts. Possibilité de tirer, viser et recharger en l'air. Un mob ne peut pas être traversé en sautant (collision joueur/mob conservée), mais on peut atterrir sur un obstacle bas. Le boost de vitesse n'affecte pas la hauteur du saut
+- Survivre a le plus de vagues possible. Nombre de vague infinis et nombre de mobs augmente a chaque vague
+- type de mobs : normal, cracheur, élite, boss (toute les 10 vagues tu a un boss). Stats evolué selon la vague
+- mob cracheur : attaque à distance en crachant un projectile lent (esquivable, notamment en sautant). Il garde ses distances (portée et distance préférée configurables dans `enemies.json`), a peu de PV et apparaît à partir d'une vague définie dans `waves.json` (ex. vague 3). Mêmes règles de dégâts/armure que les autres attaques, +10 points à la mort comme un mob normal
+- système de score : += 10 point pour chaque mob tué, +100 pour chaque vague, +25 par headshot, +=50 pour chaque monstre elite tué
+- app electron pour avoir l'application sur le bureau
+- sprit mob : doit etre generer ou trouver sur des sources libres de droit. Indique les sources dans SOURCE.md (style : pixel art)
+- Pouvoir jouer au clavier (ZQSD pour se déplacer, clic gauche pour tirer, clic droit pour viser, molette pour changer d'arme, espace pour sauter, Maj pour sprinter, Échap pour la pause). Possibilité de pouvoir redefinir les touches dans les menus
+- menue : jouer, paramètre, quitter
+- systeme d'arme : Pistolet, fusil à pompe, fusil d'assaut, lance-roquettes. Chaque arme a ses propres stats (dégats, cadence de tir, vitesse de rechargement, vitesse de tir, taille de chargeur, nombre de balles par chargeur ...) et chacun a son propre type de munitions (pistolet a balles, fusil à pompe a cartouches, fusil d'assaut a balles, lance-roquettes a roquettes). Il faudra penser à gerer les munitions des différentes armes. Les munitions sont limitées : réserve maximale par type de munition (`maxReserve` dans `weapons.json`)
+- armes de départ et déblocage : le joueur commence uniquement avec le pistolet. Une nouvelle arme se débloque toutes les X vagues (X = 10 par défaut, modifiable via `unlockEveryNWaves` dans `waves.json`). Ordre par défaut : fusil à pompe (vague 10), fusil d'assaut (vague 20), lance-roquettes (vague 30). Notification à l'écran + son au déblocage, l'arme est donnée avec un peu de munitions. Les armes verrouillées ne sont pas sélectionnables à la molette et leurs munitions ne drop pas. Les déblocages sont réinitialisés à chaque nouvelle partie
+- sprint : touche Maj (redéfinissable), vitesse x1.5 (configurable dans `player.json`) consommant une jauge d'endurance qui se régénère au repos. Pas de sprint en visant ni lorsque l'endurance est vide. Barre d'endurance dans le HUD
+- précision et recul : chaque arme a sa dispersion (cône de tir) et son recul, configurables dans `weapons.json` (`baseSpread`, `spreadPerShot`, `maxSpread`, `spreadRecovery`, `recoilPitch`, `recoilYaw`, `recoilRecovery`)
+  - la dispersion augmente à chaque tir (rafale) et se résorbe progressivement quand on arrête de tirer
+  - modificateurs de dispersion : x plus élevé en se déplaçant, encore plus en sprintant et en l'air (saut), réduite en visant (clic droit) ; multiplicateurs configurables (`moveSpreadMultiplier`, `airSpreadMultiplier`, `aimSpreadMultiplier`)
+  - le premier tir d'une arme à l'arrêt est précis (dispersion minimale) ; le pistolet est le plus précis, le fusil d'assaut se disperse en rafale
+  - le fusil à pompe a un cône fixe pour ses plombs (plus serré en visant) et le lance-roquettes une dispersion très faible
+  - recul visuel : à chaque tir, la caméra est poussée vers le haut avec une légère déviation latérale aléatoire, puis revient en douceur ; le sprite de l'arme recule aussi. Le recul est purement visuel (la direction de tir réelle dépend uniquement de la dispersion)
+  - le viseur est dynamique : son écartement reflète la dispersion actuelle
+  - l'option d'accessibilité « désactiver le recul visuel » supprime le recul caméra/arme sans modifier la dispersion
+- Barres de vie, de munition, d'armure
+- les munitions se récupère en tuant des monstres
+- systeme de santé : +=10 par trousse de soin, -=10 par coup reçu, +=100 armure par plastron, +=15 armure par casque, -=10 armure par coup reçu
+- les dégats sont réduits de 50% si vous avez de l'armure. Si vous avez de l'armure et que vous recevez un coup, l'armure sera réduite de 50% du montant des dégats reçus
+- son : tirs, mobs, environement (soit tu genere, soit tu trouve des sons libre de droit, indique les sources dans SOURCE.md)
+- hud : style pixel art, avec les icones des armes en pixel art, les barres de vie, de munition, d'armure en pixel art
+- ambiance : post apo
+- pouvoir modifier facilement les stats de config (json) des vagues, mobs, armes, items, ... (tout en fait)
+- map: pour l'instant une seule map. future : pouvoir choisir la map avant de lancer une partie. Type arène, mais avec des obstacles
+- fx : explosions, tirs de roquettes, tirs de pompes, tirs de fusil d'assaut, tirs de pistolet, mort des mobs, ramassage de munitions, ramassage d'armure, ramassage de soin, 
+- indicateur sur le viseur : tir, headshot, touché par un mob, rechargement, recup de drop, weapon swap
+- boosts temporaires : bonus lâchés aléatoirement par les mobs, actifs pendant une durée limitée (valeurs par défaut, toutes modifiables dans `boosts.json`) : vitesse +10%, +25% dégats, munitions infinies (pendant un temps), invincibilité (pendant un temps), regen vie (pendant un temps)
+- règles des boosts :
+  - taux de drop rare sur les mobs normaux, plus élevé sur les élites
+  - boss : drop garanti d'un plastron (+100 armure) en plus d'un boost garanti
+  - ramasser un boost déjà actif réinitialise sa durée (pas de cumul de l'effet)
+  - des boosts de types différents peuvent être actifs en même temps
+  - un boost non ramassé disparaît du sol après un délai (ex. 15 s), avec clignotement avant disparition
+  - HUD : icône pixel art + barre/compteur de temps restant pour chaque boost actif
+  - FX/son : effet de ramassage, teinte d'écran pendant le boost, son d'activation et de fin
+- objectif de performance : 60 FPS stables sur une machine moyenne avec jusqu'à 50 mobs actifs simultanément (`maxActiveEnemies` dans `waves.json` ; les mobs en surplus attendent en file de spawn). Pooling des objets fréquents (mobs, projectiles, FX, drops) pour éviter les allocations et le garbage collector
+- résolution et FOV réglables dans les paramètres : FOV (60 à 110°, défaut 90°), échelle de rendu (50 à 100 %), plein écran. Le zoom de visée est calculé à partir du FOV choisi
+- sauvegarde (`localStorage`, fonctionne aussi dans Electron) : meilleur score, touches, volume, sensibilité, FOV, échelle de rendu, langue, options d'accessibilité. Sauvegarde versionnée : si les données sont corrompues ou d'une ancienne version, retour aux valeurs par défaut sans planter
+- validation des JSON : chaque fichier de `config/` et `maps/` est vérifié au chargement (champs obligatoires, types, bornes). Valeur invalide = valeur par défaut + avertissement en console ; erreur bloquante = écran d'erreur indiquant le fichier et le champ fautif
+- mode debug (F3, désactivé par défaut) : affichage FPS/temps de frame, nombre de mobs actifs, vague, position, hitboxes ; outils de test (invincibilité, passer à la vague suivante, donner des munitions). Les scores obtenus avec ces outils ne sont pas enregistrés
+- pause : touche Échap, libère la souris et ouvre le menu pause (reprendre, paramètres, quitter vers le menu). Le jeu est totalement gelé (vagues, boosts, mobs, projectiles, sons). Pause automatique si la fenêtre perd le focus ou si le pointer lock est perdu
+- accessibilité (options sauvegardées) : réduction des flashs (dégâts, explosions, teinte des boosts), désactivation du tremblement de caméra, du balancement de marche et du recul visuel, sous-titres sonores (ex. « [Cracheur] », « [Explosion] »)
+- indicateur de direction des dégâts : flèche/arc rouge autour du viseur pointant vers la source du coup reçu (corps à corps ou projectile de cracheur), orienté par rapport à la caméra et qui s'estompe en ~1 s
+- licences : uniquement des ressources CC0 ou CC-BY (sprites, sons, textures, polices), jamais NC/ND. Chaque ressource est listée dans `SOURCE.md` avec : nom, auteur, URL, licence, et mention « généré » avec l'outil utilisé le cas échéant
+- cohérence du pixel art : une seule palette de couleurs documentée, une résolution fixe par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64), `NearestFilter` partout, aucun lissage, police pixel pour le HUD et les menus
+- langues : tous les textes dans `engine/i18n/` (`fr.json` par défaut, `en.json`), aucun texte en dur dans le code, choix de la langue dans les paramètres, retour au français si une clé manque
+
+## Structure dossier    
+
+```text
+SlayZombie/
+├── .gitignore
+├── .dockerignore              # Fichiers exclus du build Docker
+├── Dockerfile                 # Conteneur multi-stage (build Vite + serveur Nginx Alpine)
+├── package.json               # Dépendances (Three.js, Vite, Electron) et scripts
+├── vite.config.js             # Configuration de Vite pour le bundling
+├── electron-main.js           # Script principal d'Electron pour l'app de bureau
+├── index.html                 # Point d'entrée HTML de l'application
+├── README.md                  # Guide de lancement et de build (Web & Electron)
+├── PROJECT.md                 # Spécifications et documentation du projet
+├── SOURCE.md                  # Sources et licences des sons et ressources libres
+└── engine/
+    ├── assets/
+    │   ├── audio/             # Sons : tirs, cris de zombies, bruits d'impact, ambiance post-apo
+    │   ├── sprites/           # Sprites 2D pixel art (zombies, armes HUD, loots, icones)
+    │   └── textures/          # Textures 3D de l'environnement (murs délabrés, sols, plafonds)
+    ├── config/                # Fichiers JSON éditables pour paramétrer facilement tout le jeu
+    │   ├── player.json        # Stats du joueur : PV, vitesse, sprint, endurance, force de saut, gravité, hauteur des yeux
+    │   ├── settings.json      # Valeurs par défaut des paramètres : FOV, échelle de rendu, volume, sensibilité, langue, accessibilité
+    │   ├── weapons.json       # Stats des 4 armes (dégâts, cadence, chargeurs, types de munitions, dispersion, recul)
+    │   ├── enemies.json       # Stats des zombies (normal, cracheur, élite, boss : PV, vitesse, dégâts, portée, loots)
+    │   ├── waves.json         # Courbe de progression, boss (toutes les 10 vagues), apparition des cracheurs, déblocage des armes (toutes les 10 vagues), max de mobs actifs
+    │   ├── items.json         # Soins (+10), armures (+15 casque, +100 plastron) et loots de munitions
+    │   └── boosts.json        # Boosts temporaires : effet, multiplicateur, durée, taux de drop par type de mob
+    ├── i18n/                  # Textes du jeu par langue (aucun texte en dur dans le code)
+    │   ├── fr.json            # Français (langue par défaut)
+    │   └── en.json            # Anglais
+    ├── maps/                  # Arènes de jeu au format JSON (grille ASCII + métadonnées)
+    │   └── arena1.json        # Première arène : disposition des murs, obstacles, textures et spawns
+    ├── src/
+    │   ├── main.js            # Point d'entrée JavaScript et instanciation du jeu
+    │   ├── Game.js            # Boucle principale (game loop) et états du jeu (menu, jeu, pause, mort)
+    │   ├── ConfigLoader.js    # Chargement et validation des JSON (champs, types, bornes, valeurs par défaut, erreurs claires)
+    │   ├── SaveManager.js     # Sauvegarde versionnée en localStorage (meilleur score, touches, paramètres)
+    │   ├── I18n.js            # Gestion des langues et récupération des textes par clé
+    │   ├── ObjectPool.js      # Pooling des mobs, projectiles, FX et drops
+    │   ├── DebugOverlay.js    # Mode debug (F3) : FPS, hitboxes, outils de test
+    │   ├── Player.js          # Contrôles FPS (ZQSD + saut + sprint), gravité, endurance, vie, armure (réduction 50%) et caméra
+    │   ├── Inventory.js       # Gestion des réserves de munitions (balles, cartouches, roquettes) avec plafonds, armures et soins
+    │   ├── Weapons.js         # Gestion des armes, déblocage progressif, cadences de tir, rechargement, dispersion dynamique, recul et trajectoires
+    │   ├── Enemies.js         # IA zombies et cracheurs (projectiles), billboarding 2D et animations de sprites
+    │   ├── Drops.js           # Gestion des objets au sol récupérables après la mort des monstres
+    │   ├── Boosts.js          # Boosts temporaires actifs : application des multiplicateurs, timers, expiration
+    │   ├── WaveManager.js     # Gestionnaire des vagues et progression de la difficulté
+    │   ├── Map.js             # Générateur du monde 3D à partir du JSON de la map
+    │   ├── Physics.js         # Collisions AABB (joueur contre murs/obstacles et joueur contre mobs), détection du sol et collisions verticales (saut, atterrissage sur obstacles)
+    │   ├── AudioManager.js    # Moteur audio et spatialisation 3D
+    │   ├── FxManager.js       # Gestion des effets visuels (explosions, tirs, etc.)
+    │   └── UIManager.js       # HUD pixel art (barres, endurance, icones, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus (pause, paramètres, reconfiguration touches)
+    └── styles/
+        └── main.css           # Styles graphiques du HUD rétro, des menus et du canvas
+```
+
+## Plan d'action
+
+> Chaque phase se termine par une version **jouable/testable**. Les assets sont d'abord des placeholders (formes et couleurs simples), puis remplacés par le pixel art final en phase 8.
+
+### Phase 0 — Initialisation du projet
+- [ ] `package.json` : dépendances (three, vite, electron, electron-builder, howler) + scripts (`dev`, `build`, `preview`, `electron`, `electron:build`)
+- [ ] `vite.config.js` : `base: './'` (obligatoire pour Electron), gestion des assets
+- [ ] `.gitignore`, `SOURCE.md` (vide, rempli au fur et à mesure)
+- [ ] `index.html` + `engine/styles/main.css` : canvas plein écran, conteneurs HUD et menus
+- [ ] `engine/src/main.js` : scène Three.js minimale
+
+✅ **Livrable** : `npm run dev` affiche une scène 3D.
+
+### Phase 1 — Noyau du moteur
+- [ ] `Game.js` : renderer, scène, caméra, boucle `requestAnimationFrame` avec delta time, redimensionnement, échelle de rendu et FOV réglables
+- [ ] `Game.js` : machine d'états (`MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`) ; Échap = pause, pause automatique à la perte du focus / du pointer lock, gel complet de la simulation
+- [ ] `ConfigLoader.js` : chargement des fichiers JSON de `config/` et `maps/` avec validation (champs, types, bornes, valeurs par défaut, écran d'erreur clair)
+- [ ] `SaveManager.js` + `config/settings.json` : sauvegarde `localStorage` versionnée, retour aux valeurs par défaut si corrompue
+- [ ] `I18n.js` + `i18n/fr.json` / `en.json` : textes par clé, langue choisie, fallback français
+- [ ] `ObjectPool.js` : pooling générique réutilisable (mobs, projectiles, FX, drops)
+- [ ] `DebugOverlay.js` : F3 pour afficher FPS, nombre de mobs, hitboxes ; outils de test (scores non enregistrés)
+
+### Phase 2 — Monde & déplacements
+- [ ] `maps/arena1.json` : grille ASCII de l'arène, obstacles, spawns joueur/mobs
+- [ ] `Map.js` : génération des murs/sol/plafond depuis le JSON, textures `NearestFilter`, brouillard, éclairage
+- [ ] `Player.js` : `PointerLockControls`, déplacements ZQSD, saut (espace), touches lues depuis une table de bindings (pour la redéfinition future)
+- [ ] `config/player.json` : vitesse, force de saut, gravité
+- [ ] `Player.js` : vitesse verticale, gravité, état « au sol », saut unique (pas de double saut), contrôle limité en l'air
+- [ ] `Player.js` : sprint (Maj) avec jauge d'endurance (consommation, régénération, blocage en visant ou à endurance vide), paramètres dans `player.json`
+- [ ] `Physics.js` : collisions AABB joueur ↔ murs/obstacles (avec glissement le long des murs) et collisions verticales (sol, atterrissage sur obstacles bas, plafond)
+- [ ] `maps/arena1.json` : hauteurs d'obstacles variables (certains franchissables en sautant)
+
+✅ **Livrable** : se déplacer, sprinter et sauter dans l'arène sans traverser les murs.
+
+### Phase 3 — Armes & munitions
+- [ ] `config/weapons.json` : stats des 4 armes, type de munition et réserve maximale (`maxReserve`)
+- [ ] `Inventory.js` : réserves par type (balles, cartouches, roquettes) plafonnées, contenu des chargeurs
+- [ ] `Weapons.js` : tir hitscan via raycast (pistolet, fusil d'assaut), dispersion multi-plombs (pompe), projectile + dégâts de zone (roquette)
+- [ ] `Weapons.js` : cadence, rechargement, changement d'arme à la molette, visée clic droit (zoom FOV)
+- [ ] `Weapons.js` : état verrouillé/débloqué par arme (départ : pistolet seul), la molette ne parcourt que les armes débloquées
+- [ ] `config/weapons.json` + `Weapons.js` : dispersion dynamique (augmente à chaque tir, récupère au repos) avec modificateurs mouvement / sprint / en l'air / visée, appliquée à la direction du raycast et au cône des plombs du pompe
+- [ ] `Weapons.js` + `Player.js` : recul visuel (impulsion caméra pitch/yaw aléatoire avec retour progressif, recul du sprite d'arme), désactivable via l'option d'accessibilité
+- [ ] Sprite de l'arme en vue FPS (placeholder)
+
+✅ **Livrable** : tirer sur des cibles statiques avec les 4 armes, avec dispersion et recul perceptibles (déblocage forcé en debug).
+
+### Phase 4 — Ennemis
+- [ ] `config/enemies.json` : stats normal / cracheur / élite / boss (le cracheur : portée, distance préférée, cadence, vitesse et dégâts du projectile)
+- [ ] `Enemies.js` : sprites billboard (`THREE.Sprite`), animations par spritesheet (marche, attaque, mort)
+- [ ] `Enemies.js` : IA (poursuite du joueur, attaque au contact), hitbox corps + tête (headshot)
+- [ ] `Enemies.js` : IA du cracheur (garde ses distances, tire un projectile lent esquivable, utilise `ObjectPool.js` pour les projectiles)
+- [ ] `Player.js` : calcul de la direction du coup reçu (mob ou projectile) pour l'indicateur de dégâts
+- [ ] `Physics.js` : collisions mobs ↔ murs, mobs ↔ mobs, joueur ↔ mobs (le joueur ne peut pas sauter par-dessus un mob ; hitbox verticale prise en compte pour les tirs en l'air)
+- [ ] `Player.js` : santé, armure et règle de réduction des dégâts (50%)
+
+✅ **Livrable** : combattre des zombies et pouvoir mourir.
+
+### Phase 5 — Boucle de jeu : vagues, drops, score
+- [ ] `config/waves.json` : nombre de mobs, scaling des stats, part d'élites, boss toutes les 10 vagues, vague d'apparition et proportion des cracheurs, `maxActiveEnemies`, `unlockEveryNWaves` (10) et ordre de déblocage des armes
+- [ ] `WaveManager.js` : spawn des vagues infinies avec file d'attente au-delà de `maxActiveEnemies`, pause entre deux vagues
+- [ ] `WaveManager.js` + `Weapons.js` : déblocage d'une arme toutes les 10 vagues (notification, son, munitions de départ de l'arme)
+- [ ] `config/items.json` + `Drops.js` : tables de loot, objets au sol, ramassage par proximité (munitions, soins, casque, plastron)
+- [ ] `config/boosts.json` + `Boosts.js` : drop des boosts, timers, multiplicateurs appliqués à `Player.js` (vitesse, invincibilité) et `Weapons.js` (cadence, dégâts, munitions infinies)
+- [ ] `Drops.js` : drop garanti d'un plastron + d'un boost sur les boss ; pas de drop de munitions pour les armes verrouillées
+- [ ] Système de score (+10 mob dont cracheur, +50 élite, +25 headshot, +100 vague)
+
+✅ **Livrable** : partie complète jouable du début au game over.
+
+### Phase 6 — Interface
+- [ ] `UIManager.js` : HUD (vie, armure, endurance, munitions chargeur/réserve, icône d'arme, vague, score, notification de déblocage d'arme)
+- [ ] HUD des boosts actifs : icônes + temps restant
+- [ ] Indicateurs sur le viseur : tir, hitmarker, headshot, dégâts reçus, rechargement, ramassage, changement d'arme
+- [ ] Viseur dynamique : écartement des branches lié à la dispersion actuelle de l'arme (tir, mouvement, sprint, saut, visée)
+- [ ] Menu principal : Jouer, Paramètres, Quitter
+- [ ] Paramètres : redéfinition des touches (dont saut et sprint), sensibilité souris, volume, FOV, échelle de rendu, plein écran, langue (sauvegardés via `SaveManager.js`)
+- [ ] Paramètres d'accessibilité : réduction des flashs, désactivation du tremblement de caméra / balancement / recul, sous-titres sonores
+- [ ] Indicateur de direction des dégâts (arc/flèche rouge autour du viseur, orienté selon la caméra, estompé en ~1 s)
+- [ ] Écrans de pause (reprendre, paramètres, quitter vers le menu) et de game over (score final, meilleur score)
+- [ ] Tous les textes lus via `I18n.js` (aucun texte en dur)
+
+### Phase 7 — FX & audio
+- [ ] `FxManager.js` : flash de bouche, impacts, explosions, mort des mobs, effets de ramassage, flash écran sur dégâts, teinte d'écran pendant les boosts, projectile et impact du cracheur (flashs atténués si l'option d'accessibilité est active)
+- [ ] `AudioManager.js` : tirs, mobs dont cracheurs (spatialisés en 3D), ramassages, déblocage d'arme, activation/fin des boosts, ambiance post-apo
+- [ ] Sous-titres sonores associés aux sons principaux (si l'option est active)
+- [ ] Renseigner les sources des sons dans `SOURCE.md`
+
+### Phase 8 — Assets finaux (pixel art)
+- [ ] Définir et documenter la palette unique de couleurs et les résolutions par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64)
+- [ ] Sprites des mobs (normal, cracheur, élite, boss) avec animations
+- [ ] Sprites des armes en vue FPS, icônes HUD, items et boosts au sol
+- [ ] Textures post-apo des murs, sols et obstacles
+- [ ] Remplacement des placeholders + sources dans `SOURCE.md` (nom, auteur, URL, licence CC0/CC-BY uniquement)
+
+### Phase 9 — Packaging, déploiement & équilibrage
+- [ ] `electron-main.js` : fenêtre, plein écran, bouton Quitter fonctionnel
+- [ ] `npm run electron:build` : génération de l'exécutable Windows
+- [ ] Test de l'image Docker (`docker build` / `docker run`)
+- [ ] Équilibrage via les JSON (armes, mobs, vagues, boosts, déblocage d'armes toutes les 10 vagues, dispersion et recul des armes)
+- [ ] Validation de l'objectif de performance : 60 FPS avec 50 mobs actifs (web et Electron)
+- [ ] Vérification finale des licences dans `SOURCE.md` et de la complétude des traductions `fr.json` / `en.json`
+
+### Phase 10 — Évolutions futures
+- [ ] Nouvelles maps (arènes avec obstacles)
+- [ ] Écran de sélection de map avant de lancer une partie
