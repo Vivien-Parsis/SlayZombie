@@ -1,0 +1,55 @@
+:root {
+  --color-bg: #0b0a09;
+  --color-text: #d8cdb8;
+  --font-ui: 'Courier New', Courier, monospace; /* remplacée par une police pixel en phase 8 */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+}
+
+#game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Rendu pixel net : aucun lissage */
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Conteneurs HUD et menus superposés au canvas */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#menus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#menus > * {
+  pointer-events: auto;
+}

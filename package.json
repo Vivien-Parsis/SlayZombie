@@ -1,0 +1,27 @@
+{
+  "name": "slayzombie",
+  "version": "0.1.0",
+  "description": "un jeu de tir a la 1ere personne en 3d avec des graphisme de sprites en 2d",
+  "private": true,
+  "type": "module",
+  "main": "electron-main.js",
+  "dependencies": {
+    "howler": "^2.2.4",
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "electron": "^44.9.0",
+    "electron-builder": "^26.15.3",
+    "vite": "^8.3.4"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron": "vite build && electron .",
+    "electron:build": "vite build && electron-builder --win"
+  }
+}

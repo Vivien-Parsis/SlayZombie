@@ -133,11 +133,11 @@ SlayZombie/
 > Chaque phase se termine par une version **jouable/testable**. Les assets sont d'abord des placeholders (formes et couleurs simples), puis remplacés par le pixel art final en phase 8.
 
 ### Phase 0 — Initialisation du projet
-- [ ] `package.json` : dépendances (three, vite, electron, electron-builder, howler) + scripts (`dev`, `build`, `preview`, `electron`, `electron:build`)
-- [ ] `vite.config.js` : `base: './'` (obligatoire pour Electron), gestion des assets
-- [ ] `.gitignore`, `SOURCE.md` (vide, rempli au fur et à mesure)
-- [ ] `index.html` + `engine/styles/main.css` : canvas plein écran, conteneurs HUD et menus
-- [ ] `engine/src/main.js` : scène Three.js minimale
+- [x] `package.json` : dépendances (three, vite, electron, electron-builder, howler) + scripts (`dev`, `build`, `preview`, `electron`, `electron:build`)
+- [x] `vite.config.js` : `base: './'` (obligatoire pour Electron), gestion des assets
+- [x] `.gitignore`, `SOURCE.md` (vide, rempli au fur et à mesure)
+- [x] `index.html` + `engine/styles/main.css` : canvas plein écran, conteneurs HUD et menus
+- [x] `engine/src/main.js` : scène Three.js minimale
 
 ✅ **Livrable** : `npm run dev` affiche une scène 3D.
 
