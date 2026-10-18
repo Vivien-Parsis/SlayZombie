@@ -9,7 +9,13 @@
     "quit": "Quit",
     "bestScore": "Best score: {score}",
     "resetBestScore": "Reset record",
-    "hint": "Move: W A S D · Fire: left click · Pause: Esc"
+    "hint": "Move: W A S D · Fire: left click · Pause: Esc",
+    "sources": "Sources & Licenses"
+  },
+  "sources": {
+    "title": "SOURCES & LICENSES",
+    "close": "Close",
+    "tagline": "Open resources (CC0 / CC-BY / Open Font) from SOURCE.md"
   },
   "dialog": {
     "resetScoreTitle": "RESET RECORD",

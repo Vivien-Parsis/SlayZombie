@@ -353,7 +353,7 @@ export class WaveManager extends Emitter {
       pointerEvents: 'none',
       zIndex: '5',
       userSelect: 'none',
-      fontFamily: "'Courier New', Courier, monospace",
+      fontFamily: "var(--font-ui), 'Pixelify Sans', 'Courier New', Courier, monospace",
       fontWeight: 'bold',
     });
 
@@ -387,7 +387,7 @@ export class WaveManager extends Emitter {
       border: '2px solid #e0623f',
       boxShadow: '0 0 24px rgba(224, 98, 63, 0.6)',
       color: '#fff',
-      fontFamily: "'Courier New', Courier, monospace",
+      fontFamily: "var(--font-ui), 'Pixelify Sans', 'Courier New', Courier, monospace",
       fontSize: '22px',
       fontWeight: 'bold',
       letterSpacing: '0.15em',

@@ -7,7 +7,10 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 |-----|--------|-----|---------|----------------|
-|     |        |     |         |                |
+| Spritesheets zombies (Standard, Runner, Cracheur, Goliath) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
+| Icônes des armes (Pistolet, Pompe, Fusil d'assaut, Lance-roquettes) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
+| Items & Drops (Soins, Armures, Munitions, Boosts) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
+| Particules, sang, débris & projectiles d'acide | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D & Three.js Sprites) |
 
 ## Sons
 
@@ -28,10 +31,13 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 |-----|--------|-----|---------|----------------|
-|     |        |     |         |                |
+| Murs de briques rétro ('wall') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Bruit & dégradés procéduraux 64x64) |
+| Caisses en bois barricadées ('crate') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Motif géométrique & lattes) |
+| Murs en béton fissuré ('concrete') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Bruit de surface & aspérités) |
+| Dalles de sol industrielles ('floor') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Quadrillage & textures grunge) |
 
 ## Polices
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 |-----|--------|-----|---------|----------------|
-|     |        |     |         |                |
+| Pixelify Sans | Stefie Justprince | https://fonts.google.com/specimen/Pixelify+Sans | SIL Open Font License 1.1 | Non |

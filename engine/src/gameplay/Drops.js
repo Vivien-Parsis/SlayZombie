@@ -63,7 +63,7 @@ function createDropTexture(type, id, colorHex, glyph) {
     ctx.fillRect(14, 6, 4, 4); // ogive
   } else {
     // Boost (glyphe pixel centré)
-    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.font = 'bold 16px "Pixelify Sans", "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = colorHex;

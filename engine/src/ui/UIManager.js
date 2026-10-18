@@ -1,5 +1,6 @@
 import { GameState } from '../core/Game.js';
 import { WEAPON_IDS } from '../core/ConfigLoader.js';
+import sourceMarkdown from '../../../SOURCE.md?raw';
 
 const DEG = Math.PI / 180;
 
@@ -691,7 +692,16 @@ export class UIManager {
           type: 'button',
           onclick: () => this._confirmResetBestScore(),
         }, i18n.t('menu.resetBestScore'))),
-      h('p', { class: 'hint' }, i18n.t('menu.hint')));
+      h('p', { class: 'hint' }, i18n.t('menu.hint')),
+      h('div', { class: 'menu-sources-bar' },
+        h('button', {
+          class: 'btn-sources-discreet',
+          type: 'button',
+          id: 'btn-menu-sources',
+          onclick: () => this._showSourcesModal(),
+        }, '📜 ' + (i18n ? i18n.t('menu.sources') : 'Sources & Licences'))
+      )
+    );
   }
 
   _pauseScreen() {
@@ -1017,5 +1027,193 @@ export class UIManager {
     this.container.append(modalOverlay);
     modalBox.querySelector('.btn-cancel')?.focus();
   }
+
+  /**
+   * Parse et génère l'affichage structuré du document markdown SOURCE.md.
+   */
+  _renderMarkdownSources(markdown) {
+    const lines = markdown.split(/\r?\n/);
+    const elements = [];
+    let currentSection = null;
+    let currentTable = null;
+    let currentHeaders = [];
+
+    const sectionIcons = {
+      sprites: '👾',
+      sons: '🔊',
+      audio: '🔊',
+      textures: '🧱',
+      polices: '🔤',
+      fonts: '🔤',
+    };
+
+    const flushTable = () => {
+      if (currentTable) {
+        const wrapper = h('div', { class: 'sources-table-wrapper' }, currentTable);
+        if (currentSection) {
+          currentSection.append(wrapper);
+        } else {
+          elements.push(wrapper);
+        }
+        currentTable = null;
+        currentHeaders = [];
+      }
+    };
+
+    const flushSection = () => {
+      flushTable();
+      if (currentSection) {
+        elements.push(currentSection);
+        currentSection = null;
+      }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+
+      // Le titre principal # est déjà inclus dans l'en-tête de la modale
+      if (line.startsWith('# ')) {
+        continue;
+      }
+
+      // ## Titre de section
+      if (line.startsWith('## ')) {
+        flushSection();
+        const sectionTitle = line.slice(3).trim();
+        const lower = sectionTitle.toLowerCase();
+        let icon = '📁';
+        for (const [k, ic] of Object.entries(sectionIcons)) {
+          if (lower.includes(k)) {
+            icon = ic;
+            break;
+          }
+        }
+        currentSection = h('div', { class: 'sources-section' },
+          h('h3', { class: 'sources-section-title' }, `${icon} ${sectionTitle}`)
+        );
+        continue;
+      }
+
+      // Tableau markdown
+      if (line.startsWith('|')) {
+        const rawCells = line.split('|').slice(1, -1).map(c => c.trim());
+        // Ligne de séparation (|---|---|...)
+        if (rawCells.every(c => /^:?-+:?$/.test(c))) {
+          continue;
+        }
+
+        if (!currentTable) {
+          // Ligne d'en-tête
+          currentHeaders = rawCells;
+          const ths = currentHeaders.map(text => h('th', {}, text));
+          currentTable = h('table', { class: 'sources-table' },
+            h('thead', {}, h('tr', {}, ...ths)),
+            h('tbody')
+          );
+        } else {
+          // Ligne de données (ignorer si toutes les cellules sont vides)
+          if (rawCells.every(c => !c)) continue;
+
+          const tbody = currentTable.querySelector('tbody');
+          const tds = rawCells.map((val, colIdx) => {
+            const header = (currentHeaders[colIdx] || '').toLowerCase();
+
+            // Lien hypertexte cliquable
+            if (val.startsWith('http://') || val.startsWith('https://')) {
+              return h('td', {},
+                h('a', { href: val, target: '_blank', rel: 'noopener noreferrer' }, val)
+              );
+            }
+
+            // Badge pour Licence
+            if (header.includes('licence') || header.includes('license')) {
+              return h('td', {}, h('span', { class: 'sources-badge-license' }, val));
+            }
+
+            // Badge pour URL Interne
+            if (val === 'Interne') {
+              return h('td', {}, h('span', { class: 'sources-badge-internal' }, val));
+            }
+
+            return h('td', {}, val || '—');
+          });
+
+          tbody.append(h('tr', {}, ...tds));
+        }
+        continue;
+      }
+
+      // Paragraphes informatifs (ex: intro)
+      flushTable();
+      const p = h('p', { class: 'sources-intro' });
+      const parts = line.split(/(\*\*[^*]+\*\*)/g);
+      for (const part of parts) {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          p.append(h('strong', {}, part.slice(2, -2)));
+        } else if (part) {
+          p.append(document.createTextNode(part));
+        }
+      }
+
+      if (currentSection) {
+        currentSection.append(p);
+      } else {
+        elements.push(p);
+      }
+    }
+
+    flushSection();
+    return elements;
+  }
+
+  /**
+   * Ouvre la modale affichant l'intégralité des sources et licences issues de SOURCE.md.
+   */
+  _showSourcesModal() {
+    const { i18n } = this;
+    const modalOverlay = h('div', { class: 'modal-overlay' });
+
+    const closeModal = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      modalOverlay.remove();
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    const parsedContent = this._renderMarkdownSources(sourceMarkdown);
+
+    const modalBox = h('div', {
+      class: 'modal-box modal-box-sources',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'sources-modal-title',
+    },
+      h('div', { class: 'sources-modal-header' },
+        h('h2', { class: 'modal-title', id: 'sources-modal-title' }, i18n ? i18n.t('sources.title') : 'SOURCES & LICENCES'),
+        h('p', { class: 'modal-subtitle' }, i18n ? i18n.t('sources.tagline') : 'Ressources et licences de SOURCE.md')
+      ),
+      h('div', { class: 'sources-content-scroll' }, ...parsedContent),
+      h('div', { class: 'modal-actions' },
+        h('button', {
+          class: 'btn btn-sources-close',
+          type: 'button',
+          onclick: closeModal,
+        }, i18n ? i18n.t('sources.close') : 'Fermer')
+      )
+    );
+
+    modalOverlay.append(modalBox);
+    this.container.append(modalOverlay);
+    modalBox.querySelector('.btn-sources-close')?.focus();
+  }
 }
+
 

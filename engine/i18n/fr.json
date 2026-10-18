@@ -6,7 +6,13 @@
     "quit": "Quitter",
     "bestScore": "Meilleur score : {score}",
     "resetBestScore": "Réinitialiser le record",
-    "hint": "Déplacement : Z Q S D · Tir : clic gauche · Pause : Échap"
+    "hint": "Déplacement : Z Q S D · Tir : clic gauche · Pause : Échap",
+    "sources": "Sources & Licences"
+  },
+  "sources": {
+    "title": "SOURCES & LICENCES",
+    "close": "Fermer",
+    "tagline": "Ressources libres (CC0 / CC-BY / Open Font) de SOURCE.md"
   },
   "dialog": {
     "resetScoreTitle": "RÉINITIALISER LE RECORD",
