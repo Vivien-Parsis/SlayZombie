@@ -5,7 +5,16 @@
     "settings": "Settings",
     "quit": "Quit",
     "bestScore": "Best score: {score}",
-    "hint": "Move: Z Q S D · Fire: left click · Pause: Esc"
+    "resetBestScore": "Reset record",
+    "hint": "Move: W A S D · Fire: left click · Pause: Esc"
+  },
+  "dialog": {
+    "resetScoreTitle": "RESET RECORD",
+    "resetScoreText": "Are you sure you want to reset your best score to 0? This action cannot be undone.",
+    "resetSettingsTitle": "RESET SETTINGS",
+    "resetSettingsText": "Are you sure you want to restore all settings to their default values (controls, audio, display, accessibility)?",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
   },
   "pause": {
     "title": "Paused",
@@ -24,12 +33,61 @@
   },
   "settings": {
     "title": "Settings",
-    "fov": "Field of view",
+    "tabs": {
+      "general": "General",
+      "controls": "Controls",
+      "accessibility": "Accessibility"
+    },
+    "fov": "Field of View (FOV)",
     "renderScale": "Render scale",
-    "volume": "Volume",
+    "fullscreen": "Fullscreen",
+    "volume": "Audio volume",
     "sensitivity": "Mouse sensitivity",
     "language": "Language",
-    "back": "Back"
+    "back": "Back",
+    "resetAll": "Default settings",
+    "on": "ON",
+    "off": "OFF",
+    "pressKey": "Press any key or mouse button...",
+    "bestScoreLabel": "Best recorded score",
+    "bindings": {
+      "title": "Key Bindings",
+      "forward": "Move forward",
+      "backward": "Move backward",
+      "left": "Move left",
+      "right": "Move right",
+      "jump": "Jump",
+      "sprint": "Sprint",
+      "reload": "Reload",
+      "fire": "Fire",
+      "aim": "Aim",
+      "pause": "Pause"
+    },
+    "accessibility": {
+      "title": "Accessibility Options",
+      "reduceFlashes": "Reduce flashes",
+      "disableCameraShake": "Disable camera shake",
+      "disableViewBob": "Disable view bobbing",
+      "disableVisualRecoil": "Disable visual recoil",
+      "subtitles": "Audio subtitles"
+    }
+  },
+  "hud": {
+    "health": "HP",
+    "armor": "ARM",
+    "stamina": "STA",
+    "ammo": "AMMO",
+    "score": "SCORE",
+    "wave": "WAVE",
+    "reloading": "RELOADING...",
+    "infinite": "∞",
+    "headshot": "HEADSHOT!",
+    "pickup": {
+      "heal": "+{amount} HP",
+      "armor": "+{amount} ARMOR",
+      "ammo": "+{amount} {type}",
+      "boost": "BOOST {name}!"
+    }
   },
   "languages": {
     "fr": "Français",
@@ -76,5 +134,25 @@
     "bossApproaching": "⚠️ WAVE {wave}: GOLIATH IS APPROACHING! ⚠️",
     "weaponUnlocked": "★ NEW WEAPON UNLOCKED: {weapon}! ★",
     "intermission": "Next wave ({wave}) in {sec}s"
+  },
+  "subtitles": {
+    "pistol": "Pistol shot",
+    "shotgun": "Shotgun blast",
+    "rifle": "Assault rifle burst",
+    "launcher": "Rocket launch",
+    "reload": "Reloading weapon",
+    "explosion": "Explosion!",
+    "zombie_groan": "Zombie groan",
+    "boss_roar": "Goliath roar!",
+    "spitter_spit": "Acid spit",
+    "spitter_impact": "Corrosive splash",
+    "pickup_ammo": "Ammo picked up",
+    "pickup_health": "Health pack picked up",
+    "pickup_armor": "Armor plate picked up",
+    "pickup_boost": "Power boost activated!",
+    "boost_end": "Boost effect ended",
+    "weapon_unlocked": "New weapon unlocked!",
+    "player_damage": "Player hurt!"
   }
 }
+

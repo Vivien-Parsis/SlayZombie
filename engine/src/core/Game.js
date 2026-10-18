@@ -169,6 +169,18 @@ export class Game extends Emitter {
     this.emit('settings', this.settings);
   }
 
+  /**
+   * Restaure tous les paramètres par défaut et les applique.
+   */
+  resetSettings() {
+    this.settings = this.save.resetSettings();
+    this._applyRenderScale();
+    this.resize();
+    this._applyFov();
+    this.emit('settings', this.settings);
+    return this.settings;
+  }
+
   // ───────────────────────────── Machine d'états ─────────────────────────────
 
   _setState(next) {
@@ -253,19 +265,23 @@ export class Game extends Emitter {
   }
 
   _onPointerLockError() {
-    // Verrou refusé (ex. Échap pressé trop récemment) : on reste dans l'état courant
-    this._pendingPlay = false;
-    console.warn('[Game] pointer lock refusé : cliquez à nouveau pour reprendre.');
+    // Si le verrou est refusé ou différé par le navigateur, on bascule tout de même en PLAYING
+    // pour que le jeu démarre. Un clic ultérieur sur le canvas retentera le pointer lock.
+    if (this._pendingPlay) {
+      this._pendingPlay = false;
+      this._setState(GameState.PLAYING);
+    }
+    console.warn('[Game] pointer lock non accordé immédiatement : cliquez sur le jeu pour capturer la souris.');
   }
 
   _onPointerLockChange = () => {
-    const locked = document.pointerLockElement === this.canvas;
+    const locked = document.pointerLockElement === this.canvas || document.pointerLockElement === document.body;
     if (locked) {
       if (this._pendingPlay) {
         this._pendingPlay = false;
         this._setState(GameState.PLAYING);
       } else if (this.state !== GameState.PLAYING) {
-        document.exitPointerLock();
+        document.exitPointerLock?.();
       }
     } else if (this.state === GameState.PLAYING) {
       // Pointer lock perdu (Échap navigateur, Alt-Tab...) : pause automatique

@@ -133,95 +133,10 @@ export class Boosts extends Emitter {
   // ───────────────────────────── HUD des Boosts Actifs ─────────────────────────────
 
   _buildUiOverlay() {
-    const hud = document.getElementById('hud');
-    if (!hud) return;
-
-    // Teinte d'écran subtile lorsqu'au moins un boost est actif
-    const tint = document.createElement('div');
-    tint.id = 'boost-screen-tint';
-    Object.assign(tint.style, {
-      position: 'absolute',
-      inset: '0',
-      pointerEvents: 'none',
-      opacity: '0',
-      transition: 'opacity 0.2s ease',
-      zIndex: '2',
-    });
-    hud.appendChild(tint);
-    this._tintEl = tint;
-
-    // Conteneur d'icônes et jauges des boosts actifs (en haut à gauche sous le score)
-    const list = document.createElement('div');
-    list.id = 'boosts-hud-list';
-    Object.assign(list.style, {
-      position: 'absolute',
-      top: '64px',
-      left: '24px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '8px',
-      pointerEvents: 'none',
-      zIndex: '5',
-      userSelect: 'none',
-    });
-    hud.appendChild(list);
-    this._listEl = list;
+    // Le HUD des boosts et l'écran de teinte sont gérés de manière centralisée par UIManager.
   }
 
   _updateUi() {
-    if (!this._listEl) return;
-
-    // Écran de teinte
-    if (this._tintEl) {
-      if (this.active.size > 0 && !this.game.settings.accessibility.reduceFlashes) {
-        if (this.active.has('invincibility')) {
-          this._tintEl.style.boxShadow = 'inset 0 0 60px rgba(206, 147, 216, 0.4)';
-          this._tintEl.style.opacity = '1';
-        } else if (this.active.has('damage')) {
-          this._tintEl.style.boxShadow = 'inset 0 0 60px rgba(255, 112, 67, 0.35)';
-          this._tintEl.style.opacity = '1';
-        } else if (this.active.has('infiniteAmmo')) {
-          this._tintEl.style.boxShadow = 'inset 0 0 60px rgba(255, 238, 88, 0.3)';
-          this._tintEl.style.opacity = '1';
-        } else {
-          this._tintEl.style.boxShadow = 'inset 0 0 50px rgba(79, 195, 247, 0.3)';
-          this._tintEl.style.opacity = '1';
-        }
-      } else {
-        this._tintEl.style.opacity = '0';
-      }
-    }
-
-    if (this.active.size === 0) {
-      this._listEl.innerHTML = '';
-      return;
-    }
-
-    const itemsHtml = [];
-    for (const [id, data] of this.active.entries()) {
-      const pct = Math.max(0, Math.min(100, (data.remaining / data.duration) * 100));
-      const color = data.config.color || '#fff';
-      const label = id.toUpperCase();
-      const sec = Math.ceil(data.remaining);
-
-      itemsHtml.push(`
-        <div style="display:flex; align-items:center; gap:8px; background:rgba(12,10,8,0.85); border:1px solid ${color}; padding:4px 8px; border-radius:2px; box-shadow:0 0 8px rgba(0,0,0,0.8);">
-          <div style="width:20px; height:20px; background:${color}; color:#000; font-weight:bold; font-size:12px; display:flex; align-items:center; justify-content:center; border-radius:2px;">
-            ${data.config.glyph || label[0]}
-          </div>
-          <div style="display:flex; flex-direction:column; gap:2px; width:100px;">
-            <div style="display:flex; justify-content:space-between; font-size:11px; color:#fff; font-family:'Courier New', monospace; font-weight:bold;">
-              <span>${label}</span>
-              <span style="color:${color}">${sec}s</span>
-            </div>
-            <div style="width:100%; height:4px; background:#222; border-radius:1px; overflow:hidden;">
-              <div style="width:${pct}%; height:100%; background:${color};"></div>
-            </div>
-          </div>
-        </div>
-      `);
-    }
-
-    this._listEl.innerHTML = itemsHtml.join('');
+    // Mis à jour à chaque frame par UIManager._updateBoosts()
   }
 }

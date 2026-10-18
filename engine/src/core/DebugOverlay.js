@@ -76,6 +76,7 @@ export class DebugOverlay {
     this._hitboxGroup.visible = this.visible;
     if (!this.visible) this._helperPool.releaseAll();
     this._refresh();
+    return this.visible;
   }
 
   // ───────────────────────────── Outils de test ─────────────────────────────

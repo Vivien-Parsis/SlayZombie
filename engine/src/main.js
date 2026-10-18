@@ -1,7 +1,8 @@
+import * as THREE from 'three';
 import { ConfigError, loadConfigs } from './core/ConfigLoader.js';
 import { DebugOverlay } from './core/DebugOverlay.js';
 import { Game } from './core/Game.js';
-import { I18n } from './core/I18n.js';
+import { I18n, detectBrowserLanguage } from './core/I18n.js';
 import { SaveManager } from './core/SaveManager.js';
 import { UIManager } from './ui/UIManager.js';
 import { GameMap } from './world/Map.js';
@@ -13,17 +14,25 @@ import { Enemies } from './combat/Enemies.js';
 import { Boosts } from './gameplay/Boosts.js';
 import { Drops } from './gameplay/Drops.js';
 import { WaveManager } from './gameplay/WaveManager.js';
+import { FxManager } from './fx/FxManager.js';
+import { AudioManager } from './audio/AudioManager.js';
 
 /** Distance (m) autour du joueur dans laquelle les hitboxes d'obstacles sont affichées en debug. */
 const DEBUG_BOX_RADIUS = 8;
 
 function bootstrap() {
-  const ui = new UIManager(document.getElementById('menus'));
+  const ui = new UIManager(document.getElementById('menus'), document.getElementById('hud'));
 
   try {
     const { config, maps, i18n: dictionaries } = loadConfigs();
 
     const save = new SaveManager(config.settings);
+
+    // Détection automatique de la langue du navigateur si aucune préférence n'est encore enregistrée
+    if (!save.hasSave) {
+      save.settings.language = detectBrowserLanguage(Object.keys(dictionaries), save.settings.language || 'fr');
+    }
+
     const i18n = new I18n(dictionaries, { language: save.settings.language });
 
     const game = new Game({ canvas: document.getElementById('game-canvas'), save });
@@ -57,6 +66,94 @@ function bootstrap() {
       i18n,
       config: config.waves,
     });
+
+    const fx = new FxManager({
+      game,
+      scene: game.scene,
+      camera: game.camera,
+      physics,
+      ui,
+    });
+
+    const audio = new AudioManager({
+      game,
+      i18n,
+      ui,
+      camera: game.camera,
+    });
+
+    // ───────────────────────────── Liaison Événements FX & Audio ─────────────────────────────
+    weapons.on('fire', ({ id }) => {
+      fx.onWeaponFire(id);
+      audio.playWeaponFire(id);
+    });
+    weapons.on('empty', () => {
+      audio.playWeaponEmpty();
+    });
+    weapons.on('hit', ({ point, headshot }) => {
+      audio.playMobHit(point, headshot);
+    });
+    weapons.on('world_hit', ({ point, dir }) => {
+      fx.spawnImpact(point, dir, false, false);
+    });
+    weapons.on('explosion', ({ center, radius }) => {
+      fx.spawnExplosion(center, radius);
+      audio.playExplosion(center);
+    });
+    weapons.on('reload', () => {
+      audio.playWeaponReload();
+    });
+
+    enemies.on('spitter_fire', ({ position }) => {
+      audio.playSpitterSpit(position);
+    });
+    enemies.on('spitter_trail', ({ position }) => {
+      fx.spawnSpitterTrail(position);
+    });
+    enemies.on('spitter_impact', ({ position }) => {
+      fx.spawnSpitterImpact(position);
+      audio.playSpitterImpact(position);
+    });
+    enemies.on('mob_groan', ({ position, type }) => {
+      audio.playMobGroan(position, type);
+    });
+
+    game.on('mobkilled', ({ type, headshot, x, y, z }) => {
+      const pos = new THREE.Vector3(x, y + 0.6, z);
+      fx.spawnMobDeath(pos, type, headshot);
+      audio.playMobDie(pos, type);
+    });
+
+    player.on('damage', () => {
+      audio.playPlayerDamage();
+    });
+
+    drops.on('pickup', ({ type, id }) => {
+      const pos = new THREE.Vector3(player.body.x, player.body.y + 0.4, player.body.z);
+      fx.spawnPickupEffect(pos, type, id);
+      audio.playPickup(type, id);
+    });
+
+    boosts.on('activated', ({ id }) => {
+      audio.playBoostStart(id);
+    });
+    boosts.on('expired', ({ id }) => {
+      audio.playBoostEnd(id);
+    });
+
+    waveManager.on('weaponunlocked', ({ weaponId }) => {
+      audio.playWeaponUnlocked(weaponId);
+    });
+
+    game.on('update', (dt) => {
+      fx.update(dt);
+      audio.updateListener();
+    });
+
+    game.on('newgame', () => {
+      fx.reset();
+    });
+
     debug.setWeapons(weapons);
 
     debug.addHitboxSource(() => [
@@ -67,21 +164,41 @@ function bootstrap() {
 
     game.on('settings', (settings) => i18n.setLanguage(settings.language));
 
-    ui.attach(game, i18n);
+    ui.attach({
+      game,
+      i18n,
+      player,
+      weapons,
+      waveManager,
+      boosts,
+      drops,
+    });
     game.start();
 
-    // Accès console pour les tests manuels en dev : `__game.gameOver(1234)`
-    if (import.meta.env.DEV) {
-      Object.assign(window, {
-        __game: game,
-        __player: player,
-        __weapons: weapons,
-        __enemies: enemies,
-        __boosts: boosts,
-        __drops: drops,
-        __wave: waveManager,
-      });
-    }
+    // ───────────────────────────── Console Dev & Commandes Utiles ─────────────────────────────
+    // Permet d'ouvrir le menu debug via console : `debug()` ou `toggleDebug()`
+    const debugHelper = (force) => debug.toggle(force);
+    debugHelper.toggle = (force) => debug.toggle(force);
+    debugHelper.invincible = () => debug.runTool('invincible');
+    debugHelper.nextWave = () => debug.runTool('nextWave');
+    debugHelper.giveAmmo = () => debug.runTool('giveAmmo');
+    debugHelper.kill = () => debug.runTool('kill');
+    debugHelper.overlay = debug;
+
+    Object.assign(window, {
+      debug: debugHelper,
+      toggleDebug: debugHelper,
+      __debug: debug,
+      __game: game,
+      __player: player,
+      __weapons: weapons,
+      __enemies: enemies,
+      __boosts: boosts,
+      __drops: drops,
+      __wave: waveManager,
+      __fx: fx,
+      __audio: audio,
+    });
   } catch (error) {
     if (!(error instanceof ConfigError)) console.error(error);
     ui.showFatalError(error);

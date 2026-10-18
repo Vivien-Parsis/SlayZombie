@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { Emitter, GameState } from '../core/Game.js';
 
 /**
@@ -68,20 +67,20 @@ export class Player extends Emitter {
     this._keys = new Set();
 
     game.camera.rotation.order = 'YXZ';
-    this.controls = new PointerLockControls(game.camera, game.canvas);
-    this.controls.pointerSpeed = game.settings.sensitivity;
+    this.controls = {
+      isLocked: false,
+      pointerSpeed: game.settings.sensitivity ?? 1,
+    };
 
-    this._buildDamageFeedback();
     this._bindInput();
     game.on('update', (dt) => this.update(dt));
     game.on('newgame', () => this.reset());
     game.on('settings', (s) => {
-      this.controls.pointerSpeed = s.sensitivity;
+      this.controls.pointerSpeed = s.sensitivity ?? 1;
     });
     game.on('state', ({ to }) => {
       if (to !== GameState.PLAYING) {
         this._keys.clear();
-        this._hideDamageFeedback();
       }
     });
 
@@ -127,10 +126,9 @@ export class Player extends Emitter {
     this._keys.clear();
     this.recoilPitch = this.recoilYaw = 0;
     this.lastDamage = null;
-    this._hideDamageFeedback();
+    this.game.camera.rotation.order = 'YXZ';
     this.game.camera.rotation.set(0, playerSpawn.angle, 0);
     this._syncCamera();
-    this._updateHudDisplay();
   }
 
 
@@ -140,20 +138,101 @@ export class Player extends Emitter {
     window.addEventListener('keydown', (e) => {
       if (this.game.state !== GameState.PLAYING) return;
       this._keys.add(e.code);
-      if (e.code === this.game.settings.bindings.jump) e.preventDefault();
+      if (e.key) this._keys.add(e.key.toLowerCase());
+      if (e.code === this.game.settings.bindings.jump || e.code === 'Space') e.preventDefault();
     });
-    window.addEventListener('keyup', (e) => this._keys.delete(e.code));
+
+    window.addEventListener('keyup', (e) => {
+      this._keys.delete(e.code);
+      if (e.key) this._keys.delete(e.key.toLowerCase());
+    });
+
     window.addEventListener('mousedown', (e) => {
-      if (this.game.state === GameState.PLAYING) this._keys.add(`Mouse${e.button}`);
+      if (this.game.state === GameState.PLAYING) {
+        this._keys.add(`Mouse${e.button}`);
+        // Si le curseur a perdu le pointer lock pendant la partie, un clic le reverrouille
+        if (document.pointerLockElement !== this.game.canvas) {
+          try {
+            this.game.canvas.requestPointerLock?.();
+          } catch {}
+        }
+      }
     });
+
     window.addEventListener('mouseup', (e) => this._keys.delete(`Mouse${e.button}`));
     window.addEventListener('blur', () => this._keys.clear());
+
+    // Visée à la souris directe et réactive
+    document.addEventListener('mousemove', (e) => {
+      if (this.game.state !== GameState.PLAYING) return;
+      const isLocked = document.pointerLockElement === this.game.canvas || document.pointerLockElement === document.body;
+      if (!isLocked) return;
+
+      const sens = (this.game.settings.sensitivity ?? 1) * 0.0022;
+      const cam = this.game.camera;
+
+      cam.rotation.order = 'YXZ';
+      cam.rotation.y -= e.movementX * sens;
+      const limit = Math.PI / 2 - 0.05;
+      cam.rotation.x = Math.max(-limit, Math.min(limit, cam.rotation.x - e.movementY * sens));
+      cam.rotation.z = 0;
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      this.controls.isLocked = document.pointerLockElement === this.game.canvas || document.pointerLockElement === document.body;
+    });
+
     this.game.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  /** `true` si la touche associée à l'action (table de bindings) est enfoncée. */
+  /** `true` si la touche associée à l'action est enfoncée (bindings utilisateur + support natif AZERTY / QWERTY / Flèches). */
   isDown(action) {
-    return this._keys.has(this.game.settings.bindings[action]);
+    const bound = this.game.settings.bindings?.[action];
+    if (bound && this._keys.has(bound)) return true;
+
+    // Prise en charge native AZERTY (ZQSD), QWERTY (WASD) et touches directionnelles
+    switch (action) {
+      case 'forward':
+        return (
+          this._keys.has('KeyW') ||
+          this._keys.has('KeyZ') ||
+          this._keys.has('ArrowUp') ||
+          this._keys.has('w') ||
+          this._keys.has('z')
+        );
+      case 'backward':
+        return (
+          this._keys.has('KeyS') ||
+          this._keys.has('ArrowDown') ||
+          this._keys.has('s')
+        );
+      case 'left':
+        return (
+          this._keys.has('KeyA') ||
+          this._keys.has('KeyQ') ||
+          this._keys.has('ArrowLeft') ||
+          this._keys.has('a') ||
+          this._keys.has('q')
+        );
+      case 'right':
+        return (
+          this._keys.has('KeyD') ||
+          this._keys.has('ArrowRight') ||
+          this._keys.has('d')
+        );
+      case 'jump':
+        return this._keys.has('Space');
+      case 'sprint':
+        return this._keys.has('ShiftLeft') || this._keys.has('ShiftRight');
+      case 'fire':
+        return this._keys.has('Mouse0');
+      case 'aim':
+        return this._keys.has('Mouse2');
+      case 'reload':
+        return this._keys.has('KeyR') || this._keys.has('r');
+      default:
+        return false;
+    }
   }
 
   // ───────────────────────────── Simulation ─────────────────────────────
@@ -217,7 +296,6 @@ export class Player extends Emitter {
     }
 
     this._updateRecoil(dt);
-    this._updateDamageFeedback(dt);
     this._syncCamera();
   }
 
@@ -273,9 +351,6 @@ export class Player extends Emitter {
     this.emit('damage', payload);
     this.game.emit('player_damage', payload);
 
-    this._showDamageFeedback(relativeAngle);
-    this._updateHudDisplay();
-
     if (dead) {
       this.game.gameOver();
     }
@@ -291,7 +366,6 @@ export class Player extends Emitter {
   heal(amount) {
     const before = this.health;
     this.health = Math.min(this.maxHealth, this.health + Math.max(0, amount));
-    this._updateHudDisplay();
     return this.health - before;
   }
 
@@ -303,161 +377,10 @@ export class Player extends Emitter {
   addArmor(amount) {
     const before = this.armor;
     this.armor = Math.min(this.maxArmor, this.armor + Math.max(0, amount));
-    this._updateHudDisplay();
     return this.armor - before;
   }
 
-  // ───────────────────────────── Indicateur de dégâts & HUD ─────────────────────────────
 
-  _buildDamageFeedback() {
-    const hudContainer = document.getElementById('hud');
-    if (!hudContainer) return;
-
-    // Flash rouge plein écran sur dégâts reçus
-    const flash = document.createElement('div');
-    flash.id = 'damage-flash';
-    Object.assign(flash.style, {
-      position: 'absolute',
-      inset: '0',
-      background: 'radial-gradient(ellipse at center, rgba(255, 0, 0, 0.1) 0%, rgba(200, 0, 0, 0.45) 100%)',
-      pointerEvents: 'none',
-      opacity: '0',
-      transition: 'opacity 0.08s ease-out',
-      zIndex: '3',
-    });
-    hudContainer.appendChild(flash);
-    this._flashEl = flash;
-
-    // Indicateur directionnel autour du viseur (flèche / arc rouge orienté)
-    const indicatorWrapper = document.createElement('div');
-    indicatorWrapper.id = 'damage-indicator-wrapper';
-    Object.assign(indicatorWrapper.style, {
-      position: 'absolute',
-      left: '50%',
-      top: '50%',
-      width: '120px',
-      height: '120px',
-      transform: 'translate(-50%, -50%)',
-      pointerEvents: 'none',
-      zIndex: '4',
-      opacity: '0',
-      transition: 'opacity 0.15s ease-out',
-    });
-
-    const indicatorArrow = document.createElement('div');
-    indicatorArrow.id = 'damage-indicator-arrow';
-    Object.assign(indicatorArrow.style, {
-      position: 'absolute',
-      left: '50%',
-      top: '6px',
-      width: '0',
-      height: '0',
-      borderLeft: '12px solid transparent',
-      borderRight: '12px solid transparent',
-      borderBottom: '20px solid #ff2222',
-      filter: 'drop-shadow(0 0 8px rgba(255, 0, 0, 0.9))',
-      transform: 'translateX(-50%)',
-    });
-    indicatorWrapper.appendChild(indicatorArrow);
-    hudContainer.appendChild(indicatorWrapper);
-    this._indicatorWrapper = indicatorWrapper;
-
-    // Mini-HUD santé & armure rétro (en bas à gauche)
-    const statusBox = document.createElement('div');
-    statusBox.id = 'player-status-hud';
-    Object.assign(statusBox.style, {
-      position: 'absolute',
-      bottom: '24px',
-      left: '24px',
-      background: 'rgba(12, 10, 8, 0.85)',
-      border: '2px solid #4a3a2c',
-      padding: '10px 16px',
-      fontFamily: "'Courier New', Courier, monospace",
-      fontSize: '16px',
-      fontWeight: 'bold',
-      color: '#fff',
-      zIndex: '5',
-      userSelect: 'none',
-      pointerEvents: 'none',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '6px',
-      boxShadow: '0 0 10px rgba(0,0,0,0.8)',
-    });
-    statusBox.innerHTML = `
-      <div id="hud-health-line" style="display:flex; align-items:center; gap:8px;">
-        <span style="color:#ff3333; width:22px;">PV</span>
-        <div style="width:140px; height:12px; background:#221111; border:1px solid #ff3333;">
-          <div id="hud-health-bar" style="width:100%; height:100%; background:#ff2222; transition:width 0.15s ease;"></div>
-        </div>
-        <span id="hud-health-val" style="color:#ff4444; min-width:36px; text-align:right;">100</span>
-      </div>
-      <div id="hud-armor-line" style="display:flex; align-items:center; gap:8px;">
-        <span style="color:#3399ff; width:22px;">ARM</span>
-        <div style="width:140px; height:12px; background:#111822; border:1px solid #3399ff;">
-          <div id="hud-armor-bar" style="width:0%; height:100%; background:#3399ff; transition:width 0.15s ease;"></div>
-        </div>
-        <span id="hud-armor-val" style="color:#44aaff; min-width:36px; text-align:right;">0</span>
-      </div>
-    `;
-    hudContainer.appendChild(statusBox);
-    this._statusBox = statusBox;
-  }
-
-  _showDamageFeedback(relativeAngle) {
-    if (this._flashEl && !this.game.settings.accessibility.reduceFlashes) {
-      this._flashEl.style.opacity = '1';
-      this._flashTimer = 0.35;
-    }
-
-    if (this._indicatorWrapper) {
-      // Rotation de l'indicateur selon l'angle relatif (0 rad = droit devant = flèche vers le haut)
-      const deg = relativeAngle * (180 / Math.PI);
-      this._indicatorWrapper.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
-      this._indicatorWrapper.style.opacity = '1';
-      this._damageIndicatorTimer = 1.0; // s'estompe en 1 s
-    }
-  }
-
-  _updateDamageFeedback(dt) {
-    if (this._flashTimer > 0) {
-      this._flashTimer -= dt;
-      if (this._flashTimer <= 0 && this._flashEl) {
-        this._flashEl.style.opacity = '0';
-      }
-    }
-
-    if (this._damageIndicatorTimer > 0) {
-      this._damageIndicatorTimer -= dt;
-      if (this._indicatorWrapper) {
-        if (this._damageIndicatorTimer <= 0) {
-          this._indicatorWrapper.style.opacity = '0';
-        } else {
-          // Atténuation progressive au cours de la seconde
-          this._indicatorWrapper.style.opacity = String(Math.max(0, this._damageIndicatorTimer));
-        }
-      }
-    }
-  }
-
-  _hideDamageFeedback() {
-    if (this._flashEl) this._flashEl.style.opacity = '0';
-    if (this._indicatorWrapper) this._indicatorWrapper.style.opacity = '0';
-    this._flashTimer = 0;
-    this._damageIndicatorTimer = 0;
-  }
-
-  _updateHudDisplay() {
-    const healthVal = document.getElementById('hud-health-val');
-    const healthBar = document.getElementById('hud-health-bar');
-    const armorVal = document.getElementById('hud-armor-val');
-    const armorBar = document.getElementById('hud-armor-bar');
-
-    if (healthVal) healthVal.textContent = Math.ceil(this.health);
-    if (healthBar) healthBar.style.width = `${Math.max(0, Math.min(100, (this.health / this.maxHealth) * 100))}%`;
-    if (armorVal) armorVal.textContent = Math.ceil(this.armor);
-    if (armorBar) armorBar.style.width = `${Math.max(0, Math.min(100, (this.armor / this.maxArmor) * 100))}%`;
-  }
 
   /**
    * Impulsion de recul visuel (rad) : la caméra est poussée puis revient en douceur.

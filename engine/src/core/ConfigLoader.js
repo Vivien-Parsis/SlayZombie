@@ -593,9 +593,12 @@ function loadGroup(group, files, dir, warnings) {
   const out = {};
   for (const [path, raw] of Object.entries(files)) {
     const name = path.split('/').pop().replace(/\.json$/, '');
+    if ((group === 'i18n' || group === 'maps') && (name === 'template' || name.startsWith('_'))) {
+      continue;
+    }
     const label = `${dir}/${name}.json`;
     const data = parseJson(raw, label);
-    const schema = SCHEMAS[group][name];
+    const schema = SCHEMAS[group]?.[name] || (group === 'maps' ? MAP_SCHEMA : null);
     if (schema) {
       const ctx = new ValidationContext(label);
       out[name] = validate(data, schema, ctx);

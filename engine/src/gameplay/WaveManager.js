@@ -333,6 +333,11 @@ export class WaveManager extends Emitter {
   _buildUiOverlay() {
     const hud = document.getElementById('hud');
     if (!hud) return;
+    if (document.getElementById('hud-top-bar')) {
+      this._topBar = document.getElementById('hud-top-bar');
+      this._bannerEl = document.getElementById('hud-center-banner');
+      return;
+    }
 
     // Encart Score et Vague en haut au centre / droite
     const topBar = document.createElement('div');

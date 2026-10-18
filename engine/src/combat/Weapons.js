@@ -144,13 +144,11 @@ export class Weapons extends Emitter {
 
     this._buildFx();
     this._buildSprite();
-    this._buildCrosshair();
 
     game.on('update', (dt) => this.update(dt));
     game.on('newgame', () => this.reset());
     game.on('state', ({ to }) => {
       if (to !== GameState.PLAYING) this._onLeavePlaying();
-      this.crosshair.hidden = to !== GameState.PLAYING;
     });
     game.on('debug', ({ action }) => {
       if (action === 'giveAmmo') this.debugGiveAll();
@@ -393,7 +391,6 @@ export class Weapons extends Emitter {
     this._updateProjectiles(dt);
     this._updateFx(dt);
     this._updateSprite(dt);
-    this._updateCrosshair();
   }
 
   // ───────────────────────────── Tir ─────────────────────────────
@@ -452,6 +449,7 @@ export class Weapons extends Emitter {
       this.emit('hit', { target, damage, point: hit.point, headshot });
       this._spawnHitParticles(hit.point, dir, true, headshot);
     } else {
+      this.emit('world_hit', { point: hit.point, dir });
       this._spawnHitParticles(hit.point, dir, false, false);
     }
   }
@@ -520,6 +518,8 @@ export class Weapons extends Emitter {
   _explode(center) {
     const w = this.config.weapons.launcher;
     const radius = w.explosionRadius;
+    this.emit('explosion', { center, radius });
+    this.game.emit('weapon_explosion', { center, radius });
     this._spawnFx(center, 0xff9a30, 0.3, 0.35, radius, 0.7);
 
     // Débris de roquette propulsés vers l'extérieur qui retombent au sol
@@ -747,46 +747,5 @@ export class Weapons extends Emitter {
     sprite.material.rotation = this._reloading ? Math.sin(this.reloadProgress * Math.PI) * 0.35 : 0;
   }
 
-  // ───────────────────────────── Viseur provisoire ─────────────────────────────
 
-  /** Anneau de dispersion minimal ; remplacé par le viseur dynamique du HUD (phase 6). */
-  _buildCrosshair() {
-    const el = document.createElement('div');
-    el.id = 'weapon-crosshair';
-    el.hidden = true;
-    Object.assign(el.style, {
-      position: 'fixed',
-      left: '50%',
-      top: '50%',
-      width: '8px',
-      height: '8px',
-      border: '1px solid rgba(255,255,255,0.8)',
-      borderRadius: '50%',
-      transform: 'translate(-50%, -50%)',
-      pointerEvents: 'none',
-      zIndex: '5',
-      boxSizing: 'border-box',
-    });
-    const dot = document.createElement('div');
-    Object.assign(dot.style, {
-      position: 'absolute',
-      left: '50%',
-      top: '50%',
-      width: '2px',
-      height: '2px',
-      background: '#fff',
-      transform: 'translate(-50%, -50%)',
-    });
-    el.appendChild(dot);
-    document.body.appendChild(el);
-    this.crosshair = el;
-  }
-
-  _updateCrosshair() {
-    const cam = this.game.camera;
-    const halfFov = Math.tan((cam.fov * DEG) / 2);
-    const radius = (Math.tan(this.currentSpread * DEG) / halfFov) * (window.innerHeight / 2);
-    const d = Math.max(8, Math.round(radius * 2));
-    this.crosshair.style.width = this.crosshair.style.height = `${d}px`;
-  }
 }

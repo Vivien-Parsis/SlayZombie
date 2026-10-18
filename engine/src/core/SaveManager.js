@@ -56,6 +56,7 @@ export class SaveManager {
   load() {
     this.bestScore = 0;
     this.settings = structuredClone(this.defaults);
+    this.hasSave = false;
 
     let raw = null;
     try {
@@ -79,6 +80,7 @@ export class SaveManager {
 
     this.settings = this._sanitize(data.settings, this.defaults);
     this.bestScore = Number.isFinite(data.bestScore) && data.bestScore > 0 ? Math.floor(data.bestScore) : 0;
+    this.hasSave = true;
     return true;
   }
 
@@ -121,6 +123,20 @@ export class SaveManager {
     this.bestScore = Math.floor(score);
     this._persist();
     return true;
+  }
+
+  /** Réinitialise uniquement le meilleur score à 0 et persiste. */
+  resetBestScore() {
+    this.bestScore = 0;
+    this._persist();
+    return 0;
+  }
+
+  /** Restaure tous les paramètres aux valeurs par défaut sans modifier le meilleur score. */
+  resetSettings() {
+    this.settings = structuredClone(this.defaults);
+    this._persist();
+    return this.settings;
   }
 
   /** Efface la sauvegarde et revient aux valeurs par défaut. */

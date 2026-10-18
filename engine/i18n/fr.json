@@ -5,7 +5,16 @@
     "settings": "Paramètres",
     "quit": "Quitter",
     "bestScore": "Meilleur score : {score}",
+    "resetBestScore": "Réinitialiser le record",
     "hint": "Déplacement : Z Q S D · Tir : clic gauche · Pause : Échap"
+  },
+  "dialog": {
+    "resetScoreTitle": "RÉINITIALISER LE RECORD",
+    "resetScoreText": "Voulez-vous vraiment réinitialiser votre meilleur score à 0 ? Cette action est irréversible.",
+    "resetSettingsTitle": "RÉINITIALISER LES PARAMÈTRES",
+    "resetSettingsText": "Voulez-vous vraiment restaurer tous les paramètres par défaut (commandes, audio, affichage, accessibilité) ?",
+    "confirm": "Confirmer",
+    "cancel": "Annuler"
   },
   "pause": {
     "title": "Pause",
@@ -24,12 +33,61 @@
   },
   "settings": {
     "title": "Paramètres",
-    "fov": "Champ de vision",
+    "tabs": {
+      "general": "Général",
+      "controls": "Contrôles",
+      "accessibility": "Accessibilité"
+    },
+    "fov": "Champ de vision (FOV)",
     "renderScale": "Échelle de rendu",
-    "volume": "Volume",
+    "fullscreen": "Plein écran",
+    "volume": "Volume audio",
     "sensitivity": "Sensibilité souris",
     "language": "Langue",
-    "back": "Retour"
+    "back": "Retour",
+    "resetAll": "Paramètres par défaut",
+    "on": "ACTIVÉ",
+    "off": "DÉSACTIVÉ",
+    "pressKey": "Appuyez sur une touche ou un bouton de souris...",
+    "bestScoreLabel": "Meilleur score enregistré",
+    "bindings": {
+      "title": "Redéfinition des touches",
+      "forward": "Avancer",
+      "backward": "Reculer",
+      "left": "Gauche",
+      "right": "Droite",
+      "jump": "Sauter",
+      "sprint": "Sprint",
+      "reload": "Recharger",
+      "fire": "Tirer",
+      "aim": "Viser",
+      "pause": "Pause"
+    },
+    "accessibility": {
+      "title": "Options d'accessibilité",
+      "reduceFlashes": "Réduction des flashs",
+      "disableCameraShake": "Désactiver tremblement caméra",
+      "disableViewBob": "Désactiver balancement d'arme",
+      "disableVisualRecoil": "Désactiver recul visuel",
+      "subtitles": "Sous-titres sonores"
+    }
+  },
+  "hud": {
+    "health": "VIE",
+    "armor": "ARM",
+    "stamina": "END",
+    "ammo": "MUN",
+    "score": "SCORE",
+    "wave": "VAGUE",
+    "reloading": "RECHARGEMENT...",
+    "infinite": "∞",
+    "headshot": "HEADSHOT !",
+    "pickup": {
+      "heal": "+{amount} PV",
+      "armor": "+{amount} ARMURE",
+      "ammo": "+{amount} {type}",
+      "boost": "BOOST {name} !"
+    }
   },
   "languages": {
     "fr": "Français",
@@ -76,5 +134,24 @@
     "bossApproaching": "⚠️ VAGUE {wave} : GOLIATH APPROCHE ! ⚠️",
     "weaponUnlocked": "★ NOUVELLE ARME DÉBLOQUÉE : {weapon} ! ★",
     "intermission": "Prochaine vague ({wave}) dans {sec}s"
+  },
+  "subtitles": {
+    "pistol": "Tir de pistolet",
+    "shotgun": "Tir de fusil à pompe",
+    "rifle": "Tir de fusil d'assaut",
+    "launcher": "Tir de roquette",
+    "reload": "Rechargement de l'arme",
+    "explosion": "Explosion !",
+    "zombie_groan": "Râle de zombie",
+    "boss_roar": "Rugissement du Goliath !",
+    "spitter_spit": "Crachat acide",
+    "spitter_impact": "Impact corrosif",
+    "pickup_ammo": "Munitions ramassées",
+    "pickup_health": "Trousse de soin ramassée",
+    "pickup_armor": "Pièce d'armure ramassée",
+    "pickup_boost": "Boost de puissance activé !",
+    "boost_end": "Effet de boost dissipé",
+    "weapon_unlocked": "Nouvelle arme débloquée !",
+    "player_damage": "Coup reçu !"
   }
 }

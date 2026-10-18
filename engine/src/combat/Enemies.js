@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ObjectPool } from '../core/ObjectPool.js';
-import { GameState } from '../core/Game.js';
+import { Emitter, GameState } from '../core/Game.js';
 
 const DEG = Math.PI / 180;
 const FLASH_DURATION = 0.12;
@@ -577,7 +577,7 @@ export class Enemy {
 
 // ───────────────────────────── Gestionnaire des Ennemis ─────────────────────────────
 
-export class Enemies {
+export class Enemies extends Emitter {
   /**
    * @param {object} options
    * @param {import('../core/Game.js').Game} options.game
@@ -588,6 +588,7 @@ export class Enemies {
    * @param {object} options.config Contenu de `config/enemies.json`
    */
   constructor({ game, map, physics, player, weapons, config }) {
+    super();
     this.game = game;
     this.map = map;
     this.physics = physics;
@@ -699,6 +700,9 @@ export class Enemies {
     p.userData.range = spitter.config.projectileRange || 22;
     p.userData.traveled = 0;
     p.userData.radius = spitter.config.projectileRadius || 0.2;
+
+    this.emit('spitter_fire', { position: p.position.clone() });
+    this.game.emit('spitter_fire', { position: p.position.clone() });
   }
 
   /**
@@ -761,6 +765,19 @@ export class Enemies {
     // Résolution des collisions mobs ↔ mobs (évite l'empilement)
     physics.resolveMobMobCollisions(this.activeMobs);
 
+    // Râle aléatoire de monstre proche
+    this._groanTimer = (this._groanTimer ?? 3.0) - dt;
+    if (this._groanTimer <= 0 && this.activeMobs.length > 0) {
+      this._groanTimer = 2.5 + Math.random() * 4.0;
+      const candidates = this.activeMobs.filter((m) => m.isAlive);
+      if (candidates.length > 0) {
+        const mob = candidates[Math.floor(Math.random() * candidates.length)];
+        const pos = { x: mob.body.x, y: mob.body.y, z: mob.body.z };
+        this.emit('mob_groan', { position: pos, type: mob.type });
+        this.game.emit('mob_groan', { position: pos, type: mob.type });
+      }
+    }
+
     // Mise à jour des projectiles de cracheur
     this._updateProjectiles(dt);
   }
@@ -786,6 +803,8 @@ export class Enemies {
       const row = Math.floor(p.position.z / cs);
       const blockH = map.heightAtCell(col, row);
       if (blockH > p.position.y || p.position.y <= 0.1 || p.position.y >= map.ceilingHeight) {
+        this.emit('spitter_impact', { position: p.position.clone() });
+        this.game.emit('spitter_impact', { position: p.position.clone() });
         this._projectilePool.release(p);
         return;
       }
@@ -800,10 +819,14 @@ export class Enemies {
       if (distSq < hitRadius * hitRadius) {
         if (p.position.y >= pb.y && p.position.y <= pb.y + pb.height) {
           player.takeDamage(u.damage, p.position);
+          this.emit('spitter_impact', { position: p.position.clone() });
+          this.game.emit('spitter_impact', { position: p.position.clone() });
           this._projectilePool.release(p);
           return;
         }
       }
+
+      this.emit('spitter_trail', { position: p.position });
     });
   }
 

@@ -206,22 +206,26 @@ SlayZombie/
 ✅ **Livrable** : partie complète jouable du début au game over.
 
 ### Phase 6 — Interface
-- [ ] `UIManager.js` : HUD (vie, armure, endurance, munitions chargeur/réserve, icône d'arme, vague, score, notification de déblocage d'arme)
-- [ ] HUD des boosts actifs : icônes + temps restant
-- [ ] Indicateurs sur le viseur : tir, hitmarker, headshot, dégâts reçus, rechargement, ramassage, changement d'arme
-- [ ] Viseur dynamique : écartement des branches lié à la dispersion actuelle de l'arme (tir, mouvement, sprint, saut, visée)
-- [ ] Menu principal : Jouer, Paramètres, Quitter
-- [ ] Paramètres : redéfinition des touches (dont saut et sprint), sensibilité souris, volume, FOV, échelle de rendu, plein écran, langue (sauvegardés via `SaveManager.js`)
-- [ ] Paramètres d'accessibilité : réduction des flashs, désactivation du tremblement de caméra / balancement / recul, sous-titres sonores
-- [ ] Indicateur de direction des dégâts (arc/flèche rouge autour du viseur, orienté selon la caméra, estompé en ~1 s)
-- [ ] Écrans de pause (reprendre, paramètres, quitter vers le menu) et de game over (score final, meilleur score)
-- [ ] Tous les textes lus via `I18n.js` (aucun texte en dur)
+- [x] `UIManager.js` : HUD (vie, armure, endurance, munitions chargeur/réserve, icône d'arme, vague, score, notification de déblocage d'arme)
+- [x] HUD des boosts actifs : icônes + temps restant
+- [x] Indicateurs sur le viseur : tir, hitmarker, headshot, dégâts reçus, rechargement, ramassage, changement d'arme
+- [x] Viseur dynamique : écartement des branches lié à la dispersion actuelle de l'arme (tir, mouvement, sprint, saut, visée)
+- [x] Menu principal : Jouer, Paramètres, Quitter
+- [x] Paramètres : redéfinition des touches (dont saut et sprint), sensibilité souris, volume, FOV, échelle de rendu, plein écran, langue (sauvegardés via `SaveManager.js`)
+- [x] Paramètres d'accessibilité : réduction des flashs, désactivation du tremblement de caméra / balancement / recul, sous-titres sonores
+- [x] Indicateur de direction des dégâts (arc/flèche rouge autour du viseur, orienté selon la caméra, estompé en ~1 s)
+- [x] Écrans de pause (reprendre, paramètres, quitter vers le menu) et de game over (score final, meilleur score)
+- [x] Tous les textes lus via `I18n.js` (aucun texte en dur)
+
+✅ **Livrable** : interface complète, réactive et configurable sans texte en dur.
 
 ### Phase 7 — FX & audio
-- [ ] `FxManager.js` : flash de bouche, impacts, explosions, mort des mobs, effets de ramassage, flash écran sur dégâts, teinte d'écran pendant les boosts, projectile et impact du cracheur (flashs atténués si l'option d'accessibilité est active)
-- [ ] `AudioManager.js` : tirs, mobs dont cracheurs (spatialisés en 3D), ramassages, déblocage d'arme, activation/fin des boosts, ambiance post-apo
-- [ ] Sous-titres sonores associés aux sons principaux (si l'option est active)
-- [ ] Renseigner les sources des sons dans `SOURCE.md`
+- [x] `FxManager.js` : flash de bouche, impacts, explosions, mort des mobs, effets de ramassage, flash écran sur dégâts, teinte d'écran pendant les boosts, projectile et impact du cracheur (flashs atténués si l'option d'accessibilité est active)
+- [x] `AudioManager.js` : tirs, mobs dont cracheurs (spatialisés en 3D), ramassages, déblocage d'arme, activation/fin des boosts, ambiance post-apo
+- [x] Sous-titres sonores associés aux sons principaux (si l'option est active)
+- [x] Renseigner les sources des sons dans `SOURCE.md`
+
+✅ **Livrable** : ambiance audio et retours visuels complets et immersifs avec prise en charge de l'accessibilité.
 
 ### Phase 8 — Assets finaux (pixel art)
 - [ ] Définir et documenter la palette unique de couleurs et les résolutions par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64)
@@ -237,6 +241,7 @@ SlayZombie/
 - [ ] Équilibrage via les JSON (armes, mobs, vagues, boosts, déblocage d'armes toutes les 10 vagues, dispersion et recul des armes)
 - [ ] Validation de l'objectif de performance : 60 FPS avec 50 mobs actifs (web et Electron)
 - [ ] Vérification finale des licences dans `SOURCE.md` et de la complétude des traductions `fr.json` / `en.json`
+- [ ] Mettre a jour le README.md. Clarifier l'usage de l'ia pour coder. Detailler plus la configuration. Fonctionement du jeu
 
 ### Phase 10 — Évolutions futures
 - [ ] Nouvelles maps (arènes avec obstacles)

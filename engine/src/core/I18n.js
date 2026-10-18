@@ -13,6 +13,21 @@ export function flattenDictionary(obj, label = 'i18n', prefix = '', out = {}) {
   return out;
 }
 
+/** Détecte la langue préférée du navigateur parmi les langues disponibles. */
+export function detectBrowserLanguage(availableLanguages, fallback = 'fr') {
+  if (typeof navigator === 'undefined') return fallback;
+  const navLangs = navigator.languages || (navigator.language ? [navigator.language] : []);
+  for (const lang of navLangs) {
+    if (!lang) continue;
+    const code = lang.split('-')[0].toLowerCase();
+    const isAvailable = Array.isArray(availableLanguages)
+      ? availableLanguages.includes(code)
+      : (code in availableLanguages);
+    if (isAvailable) return code;
+  }
+  return fallback;
+}
+
 /**
  * Gestion des langues : textes récupérés par clé (`menu.play`), interpolation `{nom}`,
  * retour au français si la clé manque dans la langue choisie.
@@ -22,7 +37,7 @@ export class I18n {
    * @param {Record<string, object>} dictionaries Dictionnaires bruts par code de langue
    * @param {{ language?: string, fallback?: string }} [options]
    */
-  constructor(dictionaries, { language = 'fr', fallback = 'fr' } = {}) {
+  constructor(dictionaries, { language, fallback = 'fr' } = {}) {
     this.fallback = fallback;
     this.dictionaries = {};
     for (const [code, dict] of Object.entries(dictionaries)) {
@@ -34,7 +49,8 @@ export class I18n {
     this._listeners = new Set();
     this._warned = new Set();
     this.language = fallback;
-    this.setLanguage(language);
+    const initialLang = language || detectBrowserLanguage(Object.keys(this.dictionaries), fallback);
+    this.setLanguage(initialLang);
   }
 
   get languages() {
