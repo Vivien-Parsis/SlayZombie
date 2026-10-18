@@ -1,4 +1,4 @@
-# SlayZombie
+﻿# SlayZombie
 
 SlayZombie est un jeu solo de type fps. Mon inspiration principal est les jeu doom (1/2).
 Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un survivant qui doit survivre face a des vagues successives de morts-vivants. 
@@ -172,14 +172,14 @@ SlayZombie/
 ✅ **Livrable** : se déplacer, sprinter et sauter dans l'arène sans traverser les murs.
 
 ### Phase 3 — Armes & munitions
-- [ ] `config/weapons.json` : stats des 4 armes, type de munition et réserve maximale (`maxReserve`)
-- [ ] `Inventory.js` : réserves par type (balles, cartouches, roquettes) plafonnées, contenu des chargeurs
-- [ ] `Weapons.js` : tir hitscan via raycast (pistolet, fusil d'assaut), dispersion multi-plombs (pompe), projectile + dégâts de zone (roquette)
-- [ ] `Weapons.js` : cadence, rechargement, changement d'arme à la molette, visée clic droit (zoom FOV)
-- [ ] `Weapons.js` : état verrouillé/débloqué par arme (départ : pistolet seul), la molette ne parcourt que les armes débloquées
-- [ ] `config/weapons.json` + `Weapons.js` : dispersion dynamique (augmente à chaque tir, récupère au repos) avec modificateurs mouvement / sprint / en l'air / visée, appliquée à la direction du raycast et au cône des plombs du pompe
-- [ ] `Weapons.js` + `Player.js` : recul visuel (impulsion caméra pitch/yaw aléatoire avec retour progressif, recul du sprite d'arme), désactivable via l'option d'accessibilité
-- [ ] Sprite de l'arme en vue FPS (placeholder)
+- [x] `config/weapons.json` : stats des 4 armes, type de munition et réserve maximale (`maxReserve`)
+- [x] `Inventory.js` : réserves par type (balles, cartouches, roquettes) plafonnées, contenu des chargeurs
+- [x] `Weapons.js` : tir hitscan via raycast (pistolet, fusil d'assaut), dispersion multi-plombs (pompe), projectile + dégâts de zone (roquette)
+- [x] `Weapons.js` : cadence, rechargement, changement d'arme à la molette, visée clic droit (zoom FOV)
+- [x] `Weapons.js` : état verrouillé/débloqué par arme (départ : pistolet seul), la molette ne parcourt que les armes débloquées
+- [x] `config/weapons.json` + `Weapons.js` : dispersion dynamique (augmente à chaque tir, récupère au repos) avec modificateurs mouvement / sprint / en l'air / visée, appliquée à la direction du raycast et au cône des plombs du pompe
+- [x] `Weapons.js` + `Player.js` : recul visuel (impulsion caméra pitch/yaw aléatoire avec retour progressif, recul du sprite d'arme), désactivable via l'option d'accessibilité
+- [x] Sprite de l'arme en vue FPS (placeholder)
 
 ✅ **Livrable** : tirer sur des cibles statiques avec les 4 armes, avec dispersion et recul perceptibles (déblocage forcé en debug).
 

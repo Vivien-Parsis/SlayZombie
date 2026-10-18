@@ -16,7 +16,7 @@ const i18nFiles = import.meta.glob('../../i18n/*.json', { query: '?raw', import:
 
 /** Fichiers sans lesquels le jeu ne peut pas démarrer. */
 const REQUIRED_FILES = {
-  config: ['settings', 'player'],
+  config: ['settings', 'player', 'weapons'],
   maps: ['arena1'],
   i18n: ['fr'],
 };
@@ -237,6 +237,66 @@ export const PLAYER_SCHEMA = {
   },
 };
 
+export const WEAPON_IDS = ['pistol', 'shotgun', 'rifle', 'launcher'];
+export const AMMO_TYPES = ['bullets', 'shells', 'rockets'];
+
+/** Schéma d'une arme de `config/weapons.json` (angles en degrés, temps en secondes). */
+const weaponSchema = (extra = {}) => ({
+  type: 'object',
+  fields: {
+    ammoType: { type: 'string', enum: AMMO_TYPES },
+    startUnlocked: bool(false),
+    unlockAmmo: num(0, 1000, 0, { integer: true }),
+    damage: num(0, 10000),
+    pellets: num(1, 64, 1, { integer: true }),
+    fireRate: num(0.1, 100),
+    automatic: bool(false),
+    reloadTime: num(0.05, 30),
+    magazineSize: num(1, 1000, undefined, { integer: true }),
+    range: num(1, 500, 100),
+    baseSpread: num(0, 45, 0.5),
+    spreadPerShot: num(0, 45, 0),
+    maxSpread: num(0, 45, 5),
+    spreadRecovery: num(0, 200, 6),
+    recoilPitch: num(0, 45, 1),
+    recoilYaw: num(0, 45, 0.3),
+    recoilRecovery: num(0.1, 100, 8),
+    aimZoom: num(1, 4, 1.3),
+    spriteColor: color('#888888'),
+    projectileSpeed: num(1, 200, 0),
+    explosionRadius: num(0, 50, 0),
+    ...extra,
+  },
+});
+
+/** Schéma de `config/weapons.json` : munitions, modificateurs de dispersion, 4 armes. */
+export const WEAPONS_SCHEMA = {
+  type: 'object',
+  fields: {
+    ammo: {
+      type: 'object',
+      fields: Object.fromEntries(
+        AMMO_TYPES.map((t) => [t, { type: 'object', fields: { maxReserve: num(0, 9999, 100, { integer: true }) } }]),
+      ),
+    },
+    switchTime: num(0, 5, 0.28),
+    spread: {
+      type: 'object',
+      fields: {
+        moveSpreadMultiplier: num(1, 20, 1.8),
+        sprintSpreadMultiplier: num(1, 20, 2.5),
+        airSpreadMultiplier: num(1, 20, 3),
+        aimSpreadMultiplier: num(0, 1, 0.5),
+        moveSpeedThreshold: num(0, 30, 0.5),
+      },
+    },
+    weapons: {
+      type: 'object',
+      fields: Object.fromEntries(WEAPON_IDS.map((id) => [id, weaponSchema()])),
+    },
+  },
+};
+
 /** Schéma des cartes (`maps/*.json`) : grille ASCII, obstacles, ambiance, lumières. */
 export const MAP_SCHEMA = {
   type: 'object',
@@ -289,7 +349,7 @@ export const MAP_SCHEMA = {
 
 /** Registre des schémas par nom de fichier (`config/<nom>.json`, `maps/<nom>.json`). */
 const SCHEMAS = {
-  config: { settings: SETTINGS_SCHEMA, player: PLAYER_SCHEMA },
+  config: { settings: SETTINGS_SCHEMA, player: PLAYER_SCHEMA, weapons: WEAPONS_SCHEMA },
   maps: { arena1: MAP_SCHEMA },
   i18n: {},
 };

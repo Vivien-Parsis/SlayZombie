@@ -52,6 +52,11 @@ export class Player {
     /** Multiplicateur de vitesse (boost). N'affecte pas la hauteur de saut. */
     this.speedMultiplier = 1;
 
+    /** Recul visuel courant (rad) ajouté à la rotation de la caméra, résorbé progressivement. */
+    this.recoilPitch = 0;
+    this.recoilYaw = 0;
+    this._recoilRate = 8;
+
     this._keys = new Set();
 
     game.camera.rotation.order = 'YXZ';
@@ -96,6 +101,7 @@ export class Player {
     this.exhausted = false;
     this._sinceSprint = Infinity;
     this._keys.clear();
+    this.recoilPitch = this.recoilYaw = 0;
     this.game.camera.rotation.set(0, playerSpawn.angle, 0);
     this._syncCamera();
   }
@@ -172,7 +178,40 @@ export class Player {
     }
     this.physics.moveVertical(body, dt, cfg.gravity);
 
+    this._updateRecoil(dt);
     this._syncCamera();
+  }
+
+  /**
+   * Impulsion de recul visuel (rad) : la caméra est poussée puis revient en douceur.
+   * Sans effet si l'option d'accessibilité `disableVisualRecoil` est active.
+   * Purement visuel : `Weapons` retire cet offset pour calculer la direction réelle du tir.
+   * @param {number} pitch Vers le haut (> 0)
+   * @param {number} yaw Latéral (signé)
+   * @param {number} recovery Vitesse de retour (1/s)
+   */
+  applyRecoil(pitch, yaw, recovery) {
+    if (this.game.settings.accessibility.disableVisualRecoil) return;
+    const cam = this.game.camera;
+    const limit = Math.PI / 2 - 0.01;
+    const newX = Math.min(limit, cam.rotation.x + pitch);
+    this.recoilPitch += newX - cam.rotation.x;
+    cam.rotation.x = newX;
+    cam.rotation.y += yaw;
+    this.recoilYaw += yaw;
+    this._recoilRate = recovery;
+  }
+
+  _updateRecoil(dt) {
+    if (this.recoilPitch === 0 && this.recoilYaw === 0) return;
+    const f = Math.exp(-this._recoilRate * dt);
+    const cam = this.game.camera;
+    const nextPitch = Math.abs(this.recoilPitch * f) < 1e-5 ? 0 : this.recoilPitch * f;
+    const nextYaw = Math.abs(this.recoilYaw * f) < 1e-5 ? 0 : this.recoilYaw * f;
+    cam.rotation.x += nextPitch - this.recoilPitch;
+    cam.rotation.y += nextYaw - this.recoilYaw;
+    this.recoilPitch = nextPitch;
+    this.recoilYaw = nextYaw;
   }
 
   _updateSprint(dt, moving) {

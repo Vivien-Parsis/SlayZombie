@@ -5,7 +5,7 @@ Le jeu est jouable directement dans le navigateur ou via une application de bure
 
 ---
 
-## 📋 Prérequis
+## Prérequis
 
 - [Node.js](https://nodejs.org/) (version 18+ recommandée)
 - npm (fourni avec Node.js)
@@ -13,7 +13,7 @@ Le jeu est jouable directement dans le navigateur ou via une application de bure
 --- 
 
 
-## 🚀 Installation
+## Installation
 
 Clonez ou ouvrez le dossier du projet dans votre terminal, puis installez les dépendances :
 
@@ -23,7 +23,7 @@ npm install
 
 ---
 
-## 🌐 Version Web (Navigateur)
+## Version Web (Navigateur)
 
 ### Lancer le serveur de développement
 Démarre le serveur local Vite avec rechargement à chaud (Hot Reload) :
@@ -45,7 +45,7 @@ npm run preview
 
 ---
 
-## 🖥️ Version Bureau (Electron)
+## Version Bureau (Electron)
 
 ### Lancer l'application Electron en local
 Pour exécuter le jeu dans la fenêtre native Electron :
@@ -62,7 +62,7 @@ L'exécutable d'installation prêt à l'emploi sera généré dans le dossier `d
 
 ---
 
-## 🐳 Déploiement avec Docker (Hébergement Web)
+## Déploiement avec Docker (Hébergement Web)
 
 Le projet dispose d'une image Docker multi-stage (compilation automatique avec Node/Vite puis service statique ultra-léger avec Nginx Alpine).
 
@@ -79,7 +79,7 @@ Le jeu sera accessible immédiatement sur : `http://localhost:8080`
 
 ---
 
-## 🛠️ Technologies
+## Technologies
 - **Moteur 3D & Sprites** : Three.js
 - **Bundler** : Vite
 - **Desktop Wrapper** : Electron

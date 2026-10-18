@@ -7,6 +7,9 @@ import { UIManager } from './ui/UIManager.js';
 import { GameMap } from './world/Map.js';
 import { Physics } from './world/Physics.js';
 import { Player } from './player/Player.js';
+import { Inventory } from './player/Inventory.js';
+import { Weapons } from './combat/Weapons.js';
+import { TestTargets } from './combat/TestTargets.js';
 
 /** Distance (m) autour du joueur dans laquelle les hitboxes d'obstacles sont affichées en debug. */
 const DEBUG_BOX_RADIUS = 8;
@@ -27,6 +30,10 @@ function bootstrap() {
     map.addToScene(game.scene);
     const physics = new Physics(map);
     const player = new Player({ game, map, physics, config: config.player });
+    const inventory = new Inventory(config.weapons);
+    const weapons = new Weapons({ game, player, inventory, map, config: config.weapons });
+    // Cibles statiques de test (phase 3) : remplacées par les zombies en phase 4
+    new TestTargets({ game, map, weapons });
     debug.addHitboxSource(() => [
       player.getBox(),
       ...map.boxesNear(player.body.x, player.body.z, DEBUG_BOX_RADIUS),
@@ -38,7 +45,7 @@ function bootstrap() {
     game.start();
 
     // Accès console pour les tests manuels en dev : `__game.gameOver(1234)`
-    if (import.meta.env.DEV) Object.assign(window, { __game: game, __player: player });
+    if (import.meta.env.DEV) Object.assign(window, { __game: game, __player: player, __weapons: weapons });
   } catch (error) {
     if (!(error instanceof ConfigError)) console.error(error);
     ui.showFatalError(error);
