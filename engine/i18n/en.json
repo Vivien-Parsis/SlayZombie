@@ -1,0 +1,66 @@
+{
+  "menu": {
+    "tagline": "Survive the waves of the undead.",
+    "play": "Play",
+    "settings": "Settings",
+    "quit": "Quit",
+    "bestScore": "Best score: {score}",
+    "hint": "Move: Z Q S D · Fire: left click · Pause: Esc"
+  },
+  "pause": {
+    "title": "Paused",
+    "resume": "Resume",
+    "settings": "Settings",
+    "quit": "Quit to menu"
+  },
+  "gameover": {
+    "title": "You died",
+    "score": "Score: {score}",
+    "bestScore": "Best score: {score}",
+    "newBest": "New record!",
+    "debugNotice": "Debug tools used: score not saved.",
+    "retry": "Play again",
+    "menu": "Main menu"
+  },
+  "settings": {
+    "title": "Settings",
+    "fov": "Field of view",
+    "renderScale": "Render scale",
+    "volume": "Volume",
+    "sensitivity": "Mouse sensitivity",
+    "language": "Language",
+    "back": "Back"
+  },
+  "languages": {
+    "fr": "Français",
+    "en": "English"
+  },
+  "error": {
+    "title": "Configuration error",
+    "file": "File",
+    "field": "Field",
+    "message": "Details",
+    "hint": "Fix the JSON file above, then reload the page."
+  },
+  "debug": {
+    "title": "DEBUG",
+    "fps": "FPS",
+    "frameTime": "Frame",
+    "enemies": "Active mobs",
+    "wave": "Wave",
+    "position": "Position",
+    "drawCalls": "Draw calls",
+    "triangles": "Triangles",
+    "tools": "F4 invincibility · F5 next wave · F6 ammo · F7 kill",
+    "invincible": "Invincibility",
+    "on": "ON",
+    "off": "OFF",
+    "tainted": "Score not saved (debug used)",
+    "toast": {
+      "invincible": "Invincibility: {state}",
+      "nextWave": "Next wave: {wave}",
+      "giveAmmo": "Ammo given",
+      "kill": "Player killed"
+    }
+  }
+}

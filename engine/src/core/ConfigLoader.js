@@ -1,0 +1,276 @@
+/**
+ * ConfigLoader : chargement et validation des JSON de `config/`, `maps/` et `i18n/`.
+ *
+ * - Valeur invalide (type, borne, enum...) => valeur par défaut + avertissement console.
+ * - Champ absent mais avec valeur par défaut => valeur par défaut silencieuse.
+ * - Champ obligatoire (sans `default`) manquant/invalide, JSON illisible ou fichier
+ *   requis absent => `ConfigError` bloquante (affichée par l'écran d'erreur).
+ *
+ * Les JSON sont importés en texte brut (`?raw`) et parsés à l'exécution : une erreur
+ * de syntaxe produit donc un message clair au lieu de casser le build.
+ */
+
+const configFiles = import.meta.glob('../../config/*.json', { query: '?raw', import: 'default', eager: true });
+const mapFiles = import.meta.glob('../../maps/*.json', { query: '?raw', import: 'default', eager: true });
+const i18nFiles = import.meta.glob('../../i18n/*.json', { query: '?raw', import: 'default', eager: true });
+
+/** Fichiers sans lesquels le jeu ne peut pas démarrer. */
+const REQUIRED_FILES = {
+  config: ['settings'],
+  maps: [],
+  i18n: ['fr'],
+};
+
+/** Erreur bloquante de configuration : indique le fichier et le champ fautif. */
+export class ConfigError extends Error {
+  constructor(file, field, message) {
+    super(`${file} › ${field} : ${message}`);
+    this.name = 'ConfigError';
+    this.file = file;
+    this.field = field;
+    this.detail = message;
+  }
+}
+
+class ValidationContext {
+  constructor(file) {
+    this.file = file;
+    this.warnings = [];
+  }
+
+  warn(path, message) {
+    const text = `${this.file} › ${path || '(racine)'} : ${message}`;
+    this.warnings.push(text);
+    console.warn(`[Config] ${text}`);
+  }
+}
+
+const hasDefault = (schema, fallback) => fallback !== undefined || schema.default !== undefined;
+
+const clone = (value) => (value !== null && typeof value === 'object' ? structuredClone(value) : value);
+
+const join = (path, key) => (path ? `${path}.${key}` : String(key));
+
+/** Valeur de repli : celle fournie par l'appelant (ex. réglages courants), sinon `schema.default`. */
+function resolveDefault(schema, fallback) {
+  return clone(fallback !== undefined ? fallback : schema.default);
+}
+
+function invalid(ctx, path, message, schema, fallback) {
+  if (hasDefault(schema, fallback)) {
+    ctx.warn(path, `${message} → valeur par défaut utilisée`);
+    return resolveDefault(schema, fallback);
+  }
+  throw new ConfigError(ctx.file, path || '(racine)', message);
+}
+
+/**
+ * Valide `value` selon `schema` et retourne la valeur nettoyée.
+ *
+ * Types de schéma :
+ *  - `{ type: 'number', min, max, integer, default }`
+ *  - `{ type: 'boolean', default }`
+ *  - `{ type: 'string', enum, minLength, default }`
+ *  - `{ type: 'object', fields: { nom: schéma } }`
+ *  - `{ type: 'array', items: schéma, minLength, maxLength }`
+ *
+ * Un champ sans `default` est obligatoire.
+ *
+ * @param {*} value Donnée à valider
+ * @param {object} schema Schéma du champ
+ * @param {ValidationContext} ctx Contexte (fichier + avertissements)
+ * @param {string} [path] Chemin du champ (pour les messages)
+ * @param {*} [fallback] Valeurs de repli alternatives aux `default` du schéma
+ */
+export function validate(value, schema, ctx, path = '', fallback) {
+  const missing = value === undefined;
+
+  if (missing) {
+    if (!hasDefault(schema, fallback) && schema.type !== 'object') {
+      throw new ConfigError(ctx.file, path || '(racine)', 'champ obligatoire manquant');
+    }
+    if (schema.type !== 'object') return resolveDefault(schema, fallback);
+  }
+
+  switch (schema.type) {
+    case 'number': {
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        return invalid(ctx, path, `nombre attendu (reçu : ${JSON.stringify(value)})`, schema, fallback);
+      }
+      if (schema.integer && !Number.isInteger(value)) {
+        return invalid(ctx, path, `entier attendu (reçu : ${value})`, schema, fallback);
+      }
+      if (schema.min !== undefined && value < schema.min) {
+        return invalid(ctx, path, `${value} < minimum (${schema.min})`, schema, fallback);
+      }
+      if (schema.max !== undefined && value > schema.max) {
+        return invalid(ctx, path, `${value} > maximum (${schema.max})`, schema, fallback);
+      }
+      return value;
+    }
+
+    case 'boolean':
+      if (typeof value !== 'boolean') {
+        return invalid(ctx, path, `booléen attendu (reçu : ${JSON.stringify(value)})`, schema, fallback);
+      }
+      return value;
+
+    case 'string': {
+      if (typeof value !== 'string') {
+        return invalid(ctx, path, `chaîne attendue (reçu : ${JSON.stringify(value)})`, schema, fallback);
+      }
+      if (schema.minLength !== undefined && value.length < schema.minLength) {
+        return invalid(ctx, path, `longueur < ${schema.minLength}`, schema, fallback);
+      }
+      if (schema.enum && !schema.enum.includes(value)) {
+        return invalid(ctx, path, `valeur "${value}" hors de [${schema.enum.join(', ')}]`, schema, fallback);
+      }
+      return value;
+    }
+
+    case 'array': {
+      if (!Array.isArray(value)) {
+        return invalid(ctx, path, 'tableau attendu', schema, fallback);
+      }
+      if (schema.minLength !== undefined && value.length < schema.minLength) {
+        return invalid(ctx, path, `moins de ${schema.minLength} éléments`, schema, fallback);
+      }
+      if (schema.maxLength !== undefined && value.length > schema.maxLength) {
+        return invalid(ctx, path, `plus de ${schema.maxLength} éléments`, schema, fallback);
+      }
+      return value.map((item, i) => validate(item, schema.items, ctx, `${path}[${i}]`));
+    }
+
+    case 'object': {
+      let source = value;
+      if (!missing && (typeof value !== 'object' || value === null || Array.isArray(value))) {
+        if (hasDefault(schema, fallback)) {
+          ctx.warn(path, 'objet attendu → valeur par défaut utilisée');
+          source = undefined;
+        } else {
+          throw new ConfigError(ctx.file, path || '(racine)', 'objet attendu');
+        }
+      }
+      source = source ?? {};
+
+      const result = {};
+      for (const [key, fieldSchema] of Object.entries(schema.fields)) {
+        const sub = fallback !== undefined ? fallback?.[key] : schema.default?.[key];
+        result[key] = validate(source[key], fieldSchema, ctx, join(path, key), sub);
+      }
+      for (const key of Object.keys(source)) {
+        if (!(key in schema.fields)) ctx.warn(join(path, key), 'champ inconnu ignoré');
+      }
+      return result;
+    }
+
+    default:
+      throw new Error(`[ConfigLoader] type de schéma inconnu : ${schema.type} (${path})`);
+  }
+}
+
+const num = (min, max, def, extra = {}) => ({ type: 'number', min, max, default: def, ...extra });
+const bool = (def) => ({ type: 'boolean', default: def });
+const key = (def) => ({ type: 'string', minLength: 1, default: def });
+
+/** Schéma des réglages joueur (`settings.json`, également utilisé par `SaveManager`). */
+export const SETTINGS_SCHEMA = {
+  type: 'object',
+  fields: {
+    volume: num(0, 1, 0.8),
+    sensitivity: num(0.1, 3, 1),
+    fov: num(60, 110, 90, { integer: true }),
+    renderScale: num(0.5, 1, 1),
+    fullscreen: bool(false),
+    language: { type: 'string', enum: ['fr', 'en'], default: 'fr' },
+    accessibility: {
+      type: 'object',
+      fields: {
+        reduceFlashes: bool(false),
+        disableCameraShake: bool(false),
+        disableViewBob: bool(false),
+        disableVisualRecoil: bool(false),
+        subtitles: bool(false),
+      },
+    },
+    bindings: {
+      type: 'object',
+      fields: {
+        forward: key('KeyW'),
+        backward: key('KeyS'),
+        left: key('KeyA'),
+        right: key('KeyD'),
+        jump: key('Space'),
+        sprint: key('ShiftLeft'),
+        reload: key('KeyR'),
+        fire: key('Mouse0'),
+        aim: key('Mouse2'),
+        pause: key('Escape'),
+      },
+    },
+  },
+};
+
+/** Registre des schémas par nom de fichier (`config/<nom>.json`, `maps/<nom>.json`). */
+const SCHEMAS = {
+  config: { settings: SETTINGS_SCHEMA },
+  maps: {},
+  i18n: {},
+};
+
+/**
+ * Enregistre le schéma d'un fichier (utilisé par les phases suivantes :
+ * `player`, `weapons`, `enemies`, `waves`, `items`, `boosts`, `maps`).
+ * @param {'config'|'maps'|'i18n'} group
+ * @param {string} name Nom du fichier sans extension
+ * @param {object} schema
+ */
+export function registerSchema(group, name, schema) {
+  SCHEMAS[group][name] = schema;
+}
+
+function parseJson(raw, label) {
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    throw new ConfigError(label, '(JSON)', `syntaxe invalide : ${e.message}`);
+  }
+}
+
+function loadGroup(group, files, dir, warnings) {
+  const out = {};
+  for (const [path, raw] of Object.entries(files)) {
+    const name = path.split('/').pop().replace(/\.json$/, '');
+    const label = `${dir}/${name}.json`;
+    const data = parseJson(raw, label);
+    const schema = SCHEMAS[group][name];
+    if (schema) {
+      const ctx = new ValidationContext(label);
+      out[name] = validate(data, schema, ctx);
+      warnings.push(...ctx.warnings);
+    } else {
+      out[name] = data;
+    }
+  }
+  for (const name of REQUIRED_FILES[group]) {
+    if (!(name in out)) {
+      throw new ConfigError(`${dir}/${name}.json`, '(fichier)', 'fichier requis introuvable');
+    }
+  }
+  return out;
+}
+
+/**
+ * Charge et valide tous les JSON du moteur.
+ * @returns {{ config: object, maps: object, i18n: object, warnings: string[] }}
+ * @throws {ConfigError} sur erreur bloquante
+ */
+export function loadConfigs() {
+  const warnings = [];
+  const config = loadGroup('config', configFiles, 'engine/config', warnings);
+  const maps = loadGroup('maps', mapFiles, 'engine/maps', warnings);
+  const i18n = loadGroup('i18n', i18nFiles, 'engine/i18n', warnings);
+  return { config, maps, i18n, warnings };
+}
+
+export { ValidationContext };

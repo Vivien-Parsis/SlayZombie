@@ -1,0 +1,27 @@
+{
+  "volume": 0.8,
+  "sensitivity": 1,
+  "fov": 90,
+  "renderScale": 1,
+  "fullscreen": false,
+  "language": "fr",
+  "accessibility": {
+    "reduceFlashes": false,
+    "disableCameraShake": false,
+    "disableViewBob": false,
+    "disableVisualRecoil": false,
+    "subtitles": false
+  },
+  "bindings": {
+    "forward": "KeyW",
+    "backward": "KeyS",
+    "left": "KeyA",
+    "right": "KeyD",
+    "jump": "Space",
+    "sprint": "ShiftLeft",
+    "reload": "KeyR",
+    "fire": "Mouse0",
+    "aim": "Mouse2",
+    "pause": "Escape"
+  }
+}

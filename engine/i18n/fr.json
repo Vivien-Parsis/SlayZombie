@@ -1,0 +1,66 @@
+{
+  "menu": {
+    "tagline": "Survivez aux vagues de morts-vivants.",
+    "play": "Jouer",
+    "settings": "Paramètres",
+    "quit": "Quitter",
+    "bestScore": "Meilleur score : {score}",
+    "hint": "Déplacement : Z Q S D · Tir : clic gauche · Pause : Échap"
+  },
+  "pause": {
+    "title": "Pause",
+    "resume": "Reprendre",
+    "settings": "Paramètres",
+    "quit": "Quitter vers le menu"
+  },
+  "gameover": {
+    "title": "Vous êtes mort",
+    "score": "Score : {score}",
+    "bestScore": "Meilleur score : {score}",
+    "newBest": "Nouveau record !",
+    "debugNotice": "Outils de debug utilisés : score non enregistré.",
+    "retry": "Rejouer",
+    "menu": "Menu principal"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "fov": "Champ de vision",
+    "renderScale": "Échelle de rendu",
+    "volume": "Volume",
+    "sensitivity": "Sensibilité souris",
+    "language": "Langue",
+    "back": "Retour"
+  },
+  "languages": {
+    "fr": "Français",
+    "en": "English"
+  },
+  "error": {
+    "title": "Erreur de configuration",
+    "file": "Fichier",
+    "field": "Champ",
+    "message": "Détail",
+    "hint": "Corrigez le fichier JSON indiqué puis rechargez la page."
+  },
+  "debug": {
+    "title": "DEBUG",
+    "fps": "FPS",
+    "frameTime": "Frame",
+    "enemies": "Mobs actifs",
+    "wave": "Vague",
+    "position": "Position",
+    "drawCalls": "Draw calls",
+    "triangles": "Triangles",
+    "tools": "F4 invincibilité · F5 vague suivante · F6 munitions · F7 mort",
+    "invincible": "Invincibilité",
+    "on": "ON",
+    "off": "OFF",
+    "tainted": "Score non enregistré (debug utilisé)",
+    "toast": {
+      "invincible": "Invincibilité : {state}",
+      "nextWave": "Vague suivante : {wave}",
+      "giveAmmo": "Munitions données",
+      "kill": "Joueur tué"
+    }
+  }
+}

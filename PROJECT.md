@@ -106,24 +106,31 @@ SlayZombie/
     │   └── arena1.json        # Première arène : disposition des murs, obstacles, textures et spawns
     ├── src/
     │   ├── main.js            # Point d'entrée JavaScript et instanciation du jeu
-    │   ├── Game.js            # Boucle principale (game loop) et états du jeu (menu, jeu, pause, mort)
-    │   ├── ConfigLoader.js    # Chargement et validation des JSON (champs, types, bornes, valeurs par défaut, erreurs claires)
-    │   ├── SaveManager.js     # Sauvegarde versionnée en localStorage (meilleur score, touches, paramètres)
-    │   ├── I18n.js            # Gestion des langues et récupération des textes par clé
-    │   ├── ObjectPool.js      # Pooling des mobs, projectiles, FX et drops
-    │   ├── DebugOverlay.js    # Mode debug (F3) : FPS, hitboxes, outils de test
-    │   ├── Player.js          # Contrôles FPS (ZQSD + saut + sprint), gravité, endurance, vie, armure (réduction 50%) et caméra
-    │   ├── Inventory.js       # Gestion des réserves de munitions (balles, cartouches, roquettes) avec plafonds, armures et soins
-    │   ├── Weapons.js         # Gestion des armes, déblocage progressif, cadences de tir, rechargement, dispersion dynamique, recul et trajectoires
-    │   ├── Enemies.js         # IA zombies et cracheurs (projectiles), billboarding 2D et animations de sprites
-    │   ├── Drops.js           # Gestion des objets au sol récupérables après la mort des monstres
-    │   ├── Boosts.js          # Boosts temporaires actifs : application des multiplicateurs, timers, expiration
-    │   ├── WaveManager.js     # Gestionnaire des vagues et progression de la difficulté
-    │   ├── Map.js             # Générateur du monde 3D à partir du JSON de la map
-    │   ├── Physics.js         # Collisions AABB (joueur contre murs/obstacles et joueur contre mobs), détection du sol et collisions verticales (saut, atterrissage sur obstacles)
-    │   ├── AudioManager.js    # Moteur audio et spatialisation 3D
-    │   ├── FxManager.js       # Gestion des effets visuels (explosions, tirs, etc.)
-    │   └── UIManager.js       # HUD pixel art (barres, endurance, icones, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus (pause, paramètres, reconfiguration touches)
+    │   ├── core/              # Noyau du moteur, indépendant du gameplay
+    │   │   ├── Game.js        # Boucle principale (game loop) et états du jeu (menu, jeu, pause, mort)
+    │   │   ├── ConfigLoader.js # Chargement et validation des JSON (champs, types, bornes, valeurs par défaut, erreurs claires)
+    │   │   ├── SaveManager.js # Sauvegarde versionnée en localStorage (meilleur score, touches, paramètres)
+    │   │   ├── I18n.js        # Gestion des langues et récupération des textes par clé
+    │   │   ├── ObjectPool.js  # Pooling des mobs, projectiles, FX et drops
+    │   │   └── DebugOverlay.js # Mode debug (F3) : FPS, hitboxes, outils de test
+    │   ├── world/             # Monde 3D et collisions
+    │   │   ├── Map.js         # Générateur du monde 3D à partir du JSON de la map
+    │   │   └── Physics.js     # Collisions AABB (joueur contre murs/obstacles et joueur contre mobs), détection du sol et collisions verticales (saut, atterrissage sur obstacles)
+    │   ├── player/            # Tout ce qui concerne le joueur
+    │   │   ├── Player.js      # Contrôles FPS (ZQSD + saut + sprint), gravité, endurance, vie, armure (réduction 50%) et caméra
+    │   │   └── Inventory.js   # Gestion des réserves de munitions (balles, cartouches, roquettes) avec plafonds, armures et soins
+    │   ├── combat/            # Armes et ennemis
+    │   │   ├── Weapons.js     # Gestion des armes, déblocage progressif, cadences de tir, rechargement, dispersion dynamique, recul et trajectoires
+    │   │   └── Enemies.js     # IA zombies et cracheurs (projectiles), billboarding 2D et animations de sprites
+    │   ├── gameplay/          # Boucle de jeu : progression et récompenses
+    │   │   ├── WaveManager.js # Gestionnaire des vagues et progression de la difficulté
+    │   │   ├── Drops.js       # Gestion des objets au sol récupérables après la mort des monstres
+    │   │   └── Boosts.js      # Boosts temporaires actifs : application des multiplicateurs, timers, expiration
+    │   ├── effects/           # Rendu et sons d'ambiance/action
+    │   │   ├── AudioManager.js # Moteur audio et spatialisation 3D
+    │   │   └── FxManager.js   # Gestion des effets visuels (explosions, tirs, etc.)
+    │   └── ui/
+    │       └── UIManager.js   # HUD pixel art (barres, endurance, icones, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus (pause, paramètres, reconfiguration touches)
     └── styles/
         └── main.css           # Styles graphiques du HUD rétro, des menus et du canvas
 ```
@@ -142,13 +149,15 @@ SlayZombie/
 ✅ **Livrable** : `npm run dev` affiche une scène 3D.
 
 ### Phase 1 — Noyau du moteur
-- [ ] `Game.js` : renderer, scène, caméra, boucle `requestAnimationFrame` avec delta time, redimensionnement, échelle de rendu et FOV réglables
-- [ ] `Game.js` : machine d'états (`MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`) ; Échap = pause, pause automatique à la perte du focus / du pointer lock, gel complet de la simulation
-- [ ] `ConfigLoader.js` : chargement des fichiers JSON de `config/` et `maps/` avec validation (champs, types, bornes, valeurs par défaut, écran d'erreur clair)
-- [ ] `SaveManager.js` + `config/settings.json` : sauvegarde `localStorage` versionnée, retour aux valeurs par défaut si corrompue
-- [ ] `I18n.js` + `i18n/fr.json` / `en.json` : textes par clé, langue choisie, fallback français
-- [ ] `ObjectPool.js` : pooling générique réutilisable (mobs, projectiles, FX, drops)
-- [ ] `DebugOverlay.js` : F3 pour afficher FPS, nombre de mobs, hitboxes ; outils de test (scores non enregistrés)
+- [x] `Game.js` : renderer, scène, caméra, boucle `requestAnimationFrame` avec delta time, redimensionnement, échelle de rendu et FOV réglables
+- [x] `Game.js` : machine d'états (`MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`) ; Échap = pause, pause automatique à la perte du focus / du pointer lock, gel complet de la simulation
+- [x] `ConfigLoader.js` : chargement des fichiers JSON de `config/` et `maps/` avec validation (champs, types, bornes, valeurs par défaut, écran d'erreur clair)
+- [x] `SaveManager.js` + `config/settings.json` : sauvegarde `localStorage` versionnée, retour aux valeurs par défaut si corrompue
+- [x] `I18n.js` + `i18n/fr.json` / `en.json` : textes par clé, langue choisie, fallback français
+- [x] `ObjectPool.js` : pooling générique réutilisable (mobs, projectiles, FX, drops)
+- [x] `DebugOverlay.js` : F3 pour afficher FPS, nombre de mobs, hitboxes ; outils de test (scores non enregistrés)
+
+✅ **Livrable** : menu, pause (Échap / perte de focus) et game over fonctionnels, FOV et échelle de rendu réglables, F3 pour le debug, config et sauvegarde validées.
 
 ### Phase 2 — Monde & déplacements
 - [ ] `maps/arena1.json` : grille ASCII de l'arène, obstacles, spawns joueur/mobs
