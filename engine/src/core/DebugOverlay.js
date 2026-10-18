@@ -92,9 +92,11 @@ export class DebugOverlay {
         this._toast('toast.invincible', { state: this.i18n.t(game.debug.invincible ? 'debug.on' : 'debug.off') });
         break;
       case 'nextWave':
-        game.stats.wave += 1;
+        // WaveManager passe à la vague suivante (il possède le numéro de vague)
+        game.emit('debug', { action });
         this._toast('toast.nextWave', { wave: game.stats.wave });
-        break;
+        this._refresh();
+        return;
       case 'giveAmmo':
         this._toast('toast.giveAmmo');
         break;

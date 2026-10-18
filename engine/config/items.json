@@ -1,0 +1,58 @@
+{
+  "pickupRadius": 1.2,
+  "lifetime": 30,
+  "blinkTime": 5,
+  "maxDrops": 60,
+  "items": {
+    "medkit": { "kind": "heal", "amount": 10, "ammoType": "none", "color": "#e53935", "glyph": "+" },
+    "helmet": { "kind": "armor", "amount": 15, "ammoType": "none", "color": "#42a5f5", "glyph": "H" },
+    "vest": { "kind": "armor", "amount": 100, "ammoType": "none", "color": "#1e88e5", "glyph": "V" },
+    "ammo_bullets": { "kind": "ammo", "amount": 20, "ammoType": "bullets", "color": "#ffb300", "glyph": "B" },
+    "ammo_shells": { "kind": "ammo", "amount": 6, "ammoType": "shells", "color": "#ef6c00", "glyph": "S" },
+    "ammo_rockets": { "kind": "ammo", "amount": 2, "ammoType": "rockets", "color": "#8d6e63", "glyph": "R" }
+  },
+  "lootTables": {
+    "normal": {
+      "dropChance": 0.3,
+      "entries": [
+        { "item": "ammo_bullets", "weight": 40 },
+        { "item": "ammo_shells", "weight": 25 },
+        { "item": "ammo_rockets", "weight": 8 },
+        { "item": "medkit", "weight": 22 },
+        { "item": "helmet", "weight": 5 }
+      ]
+    },
+    "spitter": {
+      "dropChance": 0.4,
+      "entries": [
+        { "item": "ammo_bullets", "weight": 35 },
+        { "item": "ammo_shells", "weight": 25 },
+        { "item": "ammo_rockets", "weight": 10 },
+        { "item": "medkit", "weight": 25 },
+        { "item": "helmet", "weight": 5 }
+      ]
+    },
+    "elite": {
+      "dropChance": 0.85,
+      "entries": [
+        { "item": "ammo_bullets", "weight": 30 },
+        { "item": "ammo_shells", "weight": 25 },
+        { "item": "ammo_rockets", "weight": 15 },
+        { "item": "medkit", "weight": 25 },
+        { "item": "helmet", "weight": 15 },
+        { "item": "vest", "weight": 4 }
+      ]
+    },
+    "boss": {
+      "dropChance": 1,
+      "entries": [
+        { "item": "ammo_bullets", "weight": 30 },
+        { "item": "ammo_shells", "weight": 30 },
+        { "item": "ammo_rockets", "weight": 20 },
+        { "item": "medkit", "weight": 20 }
+      ],
+      "guaranteedItems": ["vest"],
+      "guaranteedBoost": true
+    }
+  }
+}

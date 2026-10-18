@@ -63,5 +63,18 @@
       "giveAmmo": "Munitions données",
       "kill": "Joueur tué"
     }
+  },
+  "weapons": {
+    "pistol": "Pistolet",
+    "shotgun": "Fusil à pompe",
+    "rifle": "Fusil d'assaut",
+    "launcher": "Lance-roquettes"
+  },
+  "waves": {
+    "wave": "Vague {wave}",
+    "preparation": "Préparation",
+    "bossApproaching": "⚠️ VAGUE {wave} : GOLIATH APPROCHE ! ⚠️",
+    "weaponUnlocked": "★ NOUVELLE ARME DÉBLOQUÉE : {weapon} ! ★",
+    "intermission": "Prochaine vague ({wave}) dans {sec}s"
   }
 }

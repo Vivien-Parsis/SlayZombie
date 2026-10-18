@@ -1,0 +1,17 @@
+{
+  "groundLifetime": 15,
+  "blinkTime": 4,
+  "dropChance": {
+    "normal": 0.03,
+    "spitter": 0.04,
+    "elite": 0.2,
+    "boss": 1
+  },
+  "boosts": {
+    "speed": { "duration": 15, "weight": 3, "speedMultiplier": 1.1, "color": "#4fc3f7", "glyph": "S" },
+    "damage": { "duration": 15, "weight": 3, "damageMultiplier": 1.25, "color": "#ff7043", "glyph": "D" },
+    "infiniteAmmo": { "duration": 10, "weight": 2, "infiniteAmmo": true, "color": "#ffee58", "glyph": "A" },
+    "invincibility": { "duration": 8, "weight": 1, "invincible": true, "color": "#ce93d8", "glyph": "I" },
+    "regen": { "duration": 12, "weight": 3, "regenPerSecond": 5, "color": "#66bb6a", "glyph": "+" }
+  }
+}

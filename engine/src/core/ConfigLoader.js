@@ -16,7 +16,7 @@ const i18nFiles = import.meta.glob('../../i18n/*.json', { query: '?raw', import:
 
 /** Fichiers sans lesquels le jeu ne peut pas démarrer. */
 const REQUIRED_FILES = {
-  config: ['settings', 'player', 'weapons', 'enemies'],
+  config: ['settings', 'player', 'weapons', 'enemies', 'waves', 'items', 'boosts'],
   maps: ['arena1'],
   i18n: ['fr'],
 };
@@ -336,6 +336,174 @@ export const ENEMIES_SCHEMA = {
   },
 };
 
+const str = (def) => ({ type: 'string', minLength: 1, default: def });
+
+/** Schéma de `config/waves.json` : progression, composition, boss, déblocage d'armes, score. */
+export const WAVES_SCHEMA = {
+  type: 'object',
+  fields: {
+    firstWaveDelay: num(0, 120, 3),
+    waveDelay: num(0, 120, 6),
+    maxActiveEnemies: num(1, 200, 50, { integer: true }),
+    spawnInterval: num(0.02, 10, 0.25),
+    minSpawnDistance: num(0, 100, 8),
+    mobs: {
+      type: 'object',
+      fields: {
+        base: num(1, 1000, 6, { integer: true }),
+        perWave: num(0, 100, 2),
+        max: num(1, 2000, 150, { integer: true }),
+      },
+    },
+    scaling: {
+      type: 'object',
+      fields: {
+        healthPerWave: num(0, 10, 0.08),
+        damagePerWave: num(0, 10, 0.03),
+        speedPerWave: num(0, 10, 0.008),
+        maxSpeedMultiplier: num(1, 10, 1.5),
+      },
+    },
+    elite: {
+      type: 'object',
+      fields: {
+        startWave: num(1, 10000, 5, { integer: true }),
+        baseShare: num(0, 1, 0.05),
+        sharePerWave: num(0, 1, 0.01),
+        maxShare: num(0, 1, 0.3),
+      },
+    },
+    spitter: {
+      type: 'object',
+      fields: {
+        startWave: num(1, 10000, 3, { integer: true }),
+        share: num(0, 1, 0.2),
+      },
+    },
+    boss: {
+      type: 'object',
+      fields: { everyNWaves: num(1, 10000, 10, { integer: true }) },
+    },
+    unlockEveryNWaves: num(1, 10000, 10, { integer: true }),
+    unlockOrder: {
+      type: 'array',
+      items: { type: 'string', enum: WEAPON_IDS },
+      default: ['shotgun', 'rifle', 'launcher'],
+    },
+    score: {
+      type: 'object',
+      fields: {
+        mob: num(0, 1e6, 10, { integer: true }),
+        elite: num(0, 1e6, 50, { integer: true }),
+        boss: num(0, 1e6, 50, { integer: true }),
+        headshot: num(0, 1e6, 25, { integer: true }),
+        wave: num(0, 1e6, 100, { integer: true }),
+      },
+    },
+  },
+};
+
+export const ITEM_IDS = ['medkit', 'helmet', 'vest', 'ammo_bullets', 'ammo_shells', 'ammo_rockets'];
+export const BOOST_IDS = ['speed', 'damage', 'infiniteAmmo', 'invincibility', 'regen'];
+
+/** Schéma d'un objet au sol : `kind` = heal | armor | ammo (`ammoType` requis pour `ammo`). */
+const itemSchema = (kind, amount, ammoType, colorHex, glyph) => ({
+  type: 'object',
+  fields: {
+    kind: { type: 'string', enum: ['heal', 'armor', 'ammo'], default: kind },
+    amount: num(0, 10000, amount),
+    ammoType: { type: 'string', enum: [...AMMO_TYPES, 'none'], default: ammoType },
+    color: color(colorHex),
+    glyph: str(glyph),
+  },
+});
+
+const lootTableSchema = () => ({
+  type: 'object',
+  fields: {
+    dropChance: num(0, 1, 0.3),
+    entries: {
+      type: 'array',
+      items: { type: 'object', fields: { item: str('medkit'), weight: num(0, 10000, 1) } },
+      default: [],
+    },
+    guaranteedItems: { type: 'array', items: { type: 'string', minLength: 1 }, default: [] },
+    guaranteedBoost: bool(false),
+  },
+});
+
+/** Schéma de `config/items.json` : objets au sol et tables de loot par type de mob. */
+export const ITEMS_SCHEMA = {
+  type: 'object',
+  fields: {
+    pickupRadius: num(0.3, 5, 1.2),
+    lifetime: num(0, 600, 30),
+    blinkTime: num(0, 60, 5),
+    maxDrops: num(1, 500, 60, { integer: true }),
+    items: {
+      type: 'object',
+      fields: {
+        medkit: itemSchema('heal', 10, 'none', '#e53935', '+'),
+        helmet: itemSchema('armor', 15, 'none', '#42a5f5', 'H'),
+        vest: itemSchema('armor', 100, 'none', '#1e88e5', 'V'),
+        ammo_bullets: itemSchema('ammo', 20, 'bullets', '#ffb300', 'B'),
+        ammo_shells: itemSchema('ammo', 6, 'shells', '#ef6c00', 'S'),
+        ammo_rockets: itemSchema('ammo', 2, 'rockets', '#8d6e63', 'R'),
+      },
+    },
+    lootTables: {
+      type: 'object',
+      fields: Object.fromEntries(ENEMY_IDS.map((id) => [id, lootTableSchema()])),
+    },
+  },
+};
+
+/** Schéma d'un boost : effets (multiplicateurs / drapeaux) et durée. */
+const boostSchema = (durationDef, weightDef, colorHex, glyph, extra = {}) => ({
+  type: 'object',
+  fields: {
+    duration: num(0.5, 600, durationDef),
+    weight: num(0, 10000, weightDef),
+    speedMultiplier: num(0.1, 10, 1),
+    damageMultiplier: num(0.1, 100, 1),
+    fireRateMultiplier: num(0.1, 10, 1),
+    infiniteAmmo: bool(false),
+    invincible: bool(false),
+    regenPerSecond: num(0, 1000, 0),
+    color: color(colorHex),
+    glyph: str(glyph),
+    ...extra,
+  },
+});
+
+/** Schéma de `config/boosts.json` : boosts temporaires, taux de drop par type de mob. */
+export const BOOSTS_SCHEMA = {
+  type: 'object',
+  fields: {
+    groundLifetime: num(1, 600, 15),
+    blinkTime: num(0, 60, 4),
+    dropChance: {
+      type: 'object',
+      fields: {
+        normal: num(0, 1, 0.03),
+        spitter: num(0, 1, 0.04),
+        elite: num(0, 1, 0.2),
+        boss: num(0, 1, 1),
+      },
+    },
+    boosts: {
+      type: 'object',
+      fields: {
+        speed: boostSchema(15, 3, '#4fc3f7', 'S', { speedMultiplier: num(0.1, 10, 1.1) }),
+        damage: boostSchema(15, 3, '#ff7043', 'D', { damageMultiplier: num(0.1, 100, 1.25) }),
+        infiniteAmmo: boostSchema(10, 2, '#ffee58', 'A', { infiniteAmmo: bool(true) }),
+        invincibility: boostSchema(8, 1, '#ce93d8', 'I', { invincible: bool(true) }),
+        regen: boostSchema(12, 3, '#66bb6a', '+', { regenPerSecond: num(0, 1000, 5) }),
+      },
+    },
+  },
+};
+
 
 /** Schéma des cartes (`maps/*.json`) : grille ASCII, obstacles, ambiance, lumières. */
 export const MAP_SCHEMA = {
@@ -389,7 +557,15 @@ export const MAP_SCHEMA = {
 
 /** Registre des schémas par nom de fichier (`config/<nom>.json`, `maps/<nom>.json`). */
 const SCHEMAS = {
-  config: { settings: SETTINGS_SCHEMA, player: PLAYER_SCHEMA, weapons: WEAPONS_SCHEMA, enemies: ENEMIES_SCHEMA },
+  config: {
+    settings: SETTINGS_SCHEMA,
+    player: PLAYER_SCHEMA,
+    weapons: WEAPONS_SCHEMA,
+    enemies: ENEMIES_SCHEMA,
+    waves: WAVES_SCHEMA,
+    items: ITEMS_SCHEMA,
+    boosts: BOOSTS_SCHEMA,
+  },
   maps: { arena1: MAP_SCHEMA },
   i18n: {},
 };

@@ -52,6 +52,8 @@ export class Player extends Emitter {
     this.aiming = false;
     /** Multiplicateur de vitesse (boost). N'affecte pas la hauteur de saut. */
     this.speedMultiplier = 1;
+    /** Invincibilité (boost) : aucun dégât reçu. */
+    this.invincible = false;
 
     /** Recul visuel courant (rad) ajouté à la rotation de la caméra, résorbé progressivement. */
     this.recoilPitch = 0;
@@ -114,6 +116,8 @@ export class Player extends Emitter {
     b.vy = 0;
     b.onGround = true;
     this.vx = this.vz = 0;
+    this.speedMultiplier = 1;
+    this.invincible = false;
     this.health = this.maxHealth;
     this.armor = this.cfg.startArmor ?? 0;
     this.stamina = this.cfg.maxStamina;
@@ -228,7 +232,7 @@ export class Player extends Emitter {
    * @returns {{ damage: number, healthDamage: number, armorAbsorb: number, dead: boolean }}
    */
   takeDamage(amount, sourcePos) {
-    if (this.game.debug.invincible || this.health <= 0 || amount <= 0) {
+    if (this.game.debug.invincible || this.invincible || this.health <= 0 || amount <= 0) {
       return { damage: 0, healthDamage: 0, armorAbsorb: 0, dead: false };
     }
 

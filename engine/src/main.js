@@ -10,6 +10,9 @@ import { Player } from './player/Player.js';
 import { Inventory } from './player/Inventory.js';
 import { Weapons } from './combat/Weapons.js';
 import { Enemies } from './combat/Enemies.js';
+import { Boosts } from './gameplay/Boosts.js';
+import { Drops } from './gameplay/Drops.js';
+import { WaveManager } from './gameplay/WaveManager.js';
 
 /** Distance (m) autour du joueur dans laquelle les hitboxes d'obstacles sont affichées en debug. */
 const DEBUG_BOX_RADIUS = 8;
@@ -31,8 +34,29 @@ function bootstrap() {
     const physics = new Physics(map);
     const player = new Player({ game, map, physics, config: config.player });
     const inventory = new Inventory(config.weapons);
-    const weapons = new Weapons({ game, player, inventory, map, config: config.weapons });
+    const weapons = new Weapons({ game, player, inventory, map, physics, config: config.weapons });
     const enemies = new Enemies({ game, map, physics, player, weapons, config: config.enemies });
+    const boosts = new Boosts({ game, player, weapons, inventory, config: config.boosts });
+    const drops = new Drops({
+      game,
+      map,
+      physics,
+      player,
+      inventory,
+      weapons,
+      boosts,
+      itemsConfig: config.items,
+      boostsConfig: config.boosts,
+    });
+    const waveManager = new WaveManager({
+      game,
+      map,
+      enemies,
+      weapons,
+      player,
+      i18n,
+      config: config.waves,
+    });
     debug.setWeapons(weapons);
 
     debug.addHitboxSource(() => [
@@ -47,7 +71,17 @@ function bootstrap() {
     game.start();
 
     // Accès console pour les tests manuels en dev : `__game.gameOver(1234)`
-    if (import.meta.env.DEV) Object.assign(window, { __game: game, __player: player, __weapons: weapons, __enemies: enemies });
+    if (import.meta.env.DEV) {
+      Object.assign(window, {
+        __game: game,
+        __player: player,
+        __weapons: weapons,
+        __enemies: enemies,
+        __boosts: boosts,
+        __drops: drops,
+        __wave: waveManager,
+      });
+    }
   } catch (error) {
     if (!(error instanceof ConfigError)) console.error(error);
     ui.showFatalError(error);

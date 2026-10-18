@@ -195,13 +195,13 @@ SlayZombie/
 ✅ **Livrable** : combattre des zombies et pouvoir mourir.
 
 ### Phase 5 — Boucle de jeu : vagues, drops, score
-- [ ] `config/waves.json` : nombre de mobs, scaling des stats, part d'élites, boss toutes les 10 vagues, vague d'apparition et proportion des cracheurs, `maxActiveEnemies`, `unlockEveryNWaves` (10) et ordre de déblocage des armes
-- [ ] `WaveManager.js` : spawn des vagues infinies avec file d'attente au-delà de `maxActiveEnemies`, pause entre deux vagues
-- [ ] `WaveManager.js` + `Weapons.js` : déblocage d'une arme toutes les 10 vagues (notification, son, munitions de départ de l'arme)
-- [ ] `config/items.json` + `Drops.js` : tables de loot, objets au sol, ramassage par proximité (munitions, soins, casque, plastron)
-- [ ] `config/boosts.json` + `Boosts.js` : drop des boosts, timers, multiplicateurs appliqués à `Player.js` (vitesse, invincibilité) et `Weapons.js` (cadence, dégâts, munitions infinies)
-- [ ] `Drops.js` : drop garanti d'un plastron + d'un boost sur les boss ; pas de drop de munitions pour les armes verrouillées
-- [ ] Système de score (+10 mob dont cracheur, +50 élite, +25 headshot, +100 vague)
+- [x] `config/waves.json` : nombre de mobs, scaling des stats, part d'élites, boss toutes les 10 vagues, vague d'apparition et proportion des cracheurs, `maxActiveEnemies`, `unlockEveryNWaves` (10) et ordre de déblocage des armes
+- [x] `WaveManager.js` : spawn des vagues infinies avec file d'attente au-delà de `maxActiveEnemies`, pause entre deux vagues
+- [x] `WaveManager.js` + `Weapons.js` : déblocage d'une arme toutes les 10 vagues (notification, son, munitions de départ de l'arme)
+- [x] `config/items.json` + `Drops.js` : tables de loot, objets au sol, ramassage par proximité (munitions, soins, casque, plastron)
+- [x] `config/boosts.json` + `Boosts.js` : drop des boosts, timers, multiplicateurs appliqués à `Player.js` (vitesse, invincibilité) et `Weapons.js` (cadence, dégâts, munitions infinies)
+- [x] `Drops.js` : drop garanti d'un plastron + d'un boost sur les boss ; pas de drop de munitions pour les armes verrouillées
+- [x] Système de score (+10 mob dont cracheur, +50 élite, +25 headshot, +100 vague)
 
 ✅ **Livrable** : partie complète jouable du début au game over.
 

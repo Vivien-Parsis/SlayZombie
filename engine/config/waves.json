@@ -1,0 +1,44 @@
+{
+  "firstWaveDelay": 3,
+  "waveDelay": 6,
+  "maxActiveEnemies": 50,
+  "spawnInterval": 0.25,
+  "minSpawnDistance": 8,
+  "mobs": {
+    "base": 6,
+    "perWave": 2,
+    "max": 150
+  },
+  "scaling": {
+    "healthPerWave": 0.08,
+    "damagePerWave": 0.03,
+    "speedPerWave": 0.008,
+    "maxSpeedMultiplier": 1.5
+  },
+  "elite": {
+    "startWave": 5,
+    "baseShare": 0.05,
+    "sharePerWave": 0.01,
+    "maxShare": 0.3
+  },
+  "spitter": {
+    "startWave": 3,
+    "share": 0.2
+  },
+  "boss": {
+    "everyNWaves": 10
+  },
+  "unlockEveryNWaves": 10,
+  "unlockOrder": [
+    "shotgun",
+    "rifle",
+    "launcher"
+  ],
+  "score": {
+    "mob": 10,
+    "elite": 25,
+    "boss": 75,
+    "headshot": 25,
+    "wave": 100
+  }
+}

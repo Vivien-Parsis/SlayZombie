@@ -98,12 +98,13 @@ export class Weapons extends Emitter {
    * @param {import('../world/Map.js').GameMap} options.map
    * @param {object} options.config Contenu validé de `config/weapons.json`
    */
-  constructor({ game, player, inventory, map, config }) {
+  constructor({ game, player, inventory, map, physics, config }) {
     super();
     this.game = game;
     this.player = player;
     this.inventory = inventory;
     this.map = map;
+    this.physics = physics || player.physics;
     this.config = config;
 
     /** Multiplicateurs temporaires (boosts, phase 5). */
@@ -183,9 +184,16 @@ export class Weapons extends Emitter {
     return WEAPON_IDS.filter((id) => this.unlocked.has(id));
   }
 
+  /** `true` si au moins une arme débloquée utilise ce type de munitions (les autres ne drop pas). */
+  isAmmoUnlocked(ammoType) {
+    return this.unlockedIds.some((id) => this.config.weapons[id].ammoType === ammoType);
+  }
+
   /** Nouvelle partie : seul le pistolet est débloqué, inventaire remis à zéro. */
   reset() {
     this.inventory.reset();
+    this.damageMultiplier = 1;
+    this.fireRateMultiplier = 1;
     this.unlocked.clear();
     for (const id of WEAPON_IDS) {
       if (this.config.weapons[id].startUnlocked) this.unlock(id);
@@ -442,9 +450,9 @@ export class Weapons extends Emitter {
       const damage = res?.damage ?? baseDamage;
       const headshot = res?.headshot ?? false;
       this.emit('hit', { target, damage, point: hit.point, headshot });
-      this._spawnMark(hit.point, headshot ? 0xffff00 : 0xff3030, headshot ? 0.11 : 0.07, 6);
+      this._spawnHitParticles(hit.point, dir, true, headshot);
     } else {
-      this._spawnMark(hit.point, 0xd8b060, 0.05, 6);
+      this._spawnHitParticles(hit.point, dir, false, false);
     }
   }
 
@@ -513,6 +521,28 @@ export class Weapons extends Emitter {
     const w = this.config.weapons.launcher;
     const radius = w.explosionRadius;
     this._spawnFx(center, 0xff9a30, 0.3, 0.35, radius, 0.7);
+
+    // Débris de roquette propulsés vers l'extérieur qui retombent au sol
+    for (let i = 0; i < 8; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2 + Math.random() * 4;
+      const vx = Math.cos(angle) * speed;
+      const vy = 2.5 + Math.random() * 3.5;
+      const vz = Math.sin(angle) * speed;
+      this._fxPool.acquire(
+        center,
+        Math.random() < 0.5 ? 0xff7043 : 0xffb74d,
+        0.06,
+        0.5 + Math.random() * 0.4,
+        0.06,
+        1,
+        vx,
+        vy,
+        vz,
+        18,
+      );
+    }
+
     for (const t of this._targets) {
       const d = Math.max(0, t.mesh.position.distanceTo(center) - (t.hitRadius ?? 0.5));
       if (d >= radius) continue;
@@ -533,12 +563,23 @@ export class Weapons extends Emitter {
         this.game.scene.add(m);
         return m;
       },
-      onAcquire: (m, pos, color, size, life, growTo, opacity) => {
+      onAcquire: (m, pos, color, size, life, growTo, opacity, vx = 0, vy = 0, vz = 0, gravity = 0) => {
         m.position.copy(pos);
         m.material.color.setHex(color);
         m.material.opacity = opacity;
         m.scale.setScalar(size);
-        m.userData = { life, max: life, size, growTo, opacity };
+        m.userData = {
+          life,
+          max: life,
+          size,
+          growTo,
+          opacity,
+          vx,
+          vy,
+          vz,
+          gravity,
+          onGround: false,
+        };
         m.visible = true;
       },
       onRelease: (m) => {
@@ -573,9 +614,43 @@ export class Weapons extends Emitter {
     });
   }
 
-  /** Marque d'impact persistante quelques secondes (rend la dispersion visible). */
+  /**
+   * Particules d'impact de tir :
+   * - Petites étincelles ou sang projetés
+   * - Soumis à la gravité, tombent et atterrissent au sol
+   * - Durée de vie courte (~0.5s à ~0.8s) au lieu des anciennes sphères statiques de 6 secondes
+   */
+  _spawnHitParticles(pos, dir, isMonster, headshot) {
+    const count = isMonster ? (headshot ? 6 : 4) : 3;
+    const baseColor = isMonster ? (headshot ? 0xffff00 : 0xd32f2f) : 0xffb74d;
+
+    for (let i = 0; i < count; i++) {
+      // Rebondit légèrement à l'opposé de la trajectoire de la balle avec dispersion
+      const spreadX = (Math.random() - 0.5) * 2.4 - (dir ? dir.x * 1.6 : 0);
+      const spreadY = 1.0 + Math.random() * 2.6; // impulsion vers le haut
+      const spreadZ = (Math.random() - 0.5) * 2.4 - (dir ? dir.z * 1.6 : 0);
+      const life = 0.45 + Math.random() * 0.35; // 0.45s à 0.8s
+      const size = (isMonster ? 0.05 : 0.035) + Math.random() * 0.02;
+      const color = isMonster && !headshot && Math.random() < 0.4 ? 0x880e4f : baseColor;
+
+      this._fxPool.acquire(
+        pos,
+        color,
+        size,
+        life,
+        size,
+        1,
+        spreadX,
+        spreadY,
+        spreadZ,
+        16, // Gravité (m/s²) : chute vers le sol
+      );
+    }
+  }
+
+  /** Rétrocompatibilité : redirige vers _spawnHitParticles. */
   _spawnMark(pos, color, size, life) {
-    this._fxPool.acquire(pos, color, size, life, size, 1);
+    this._spawnHitParticles(pos, null, false, false);
   }
 
   _spawnFx(pos, color, size, life, growTo, opacity) {
@@ -583,6 +658,8 @@ export class Weapons extends Emitter {
   }
 
   _updateFx(dt) {
+    const physics = this.physics || this.player.physics;
+
     this._fxPool.forEachActive((m) => {
       const u = m.userData;
       u.life -= dt;
@@ -591,11 +668,33 @@ export class Weapons extends Emitter {
         return;
       }
       const t = 1 - u.life / u.max;
+
+      // Physique des particules (vitesse + gravité + atterrissage au sol)
+      if (u.gravity > 0) {
+        if (!u.onGround) {
+          u.vy -= u.gravity * dt;
+          m.position.x += u.vx * dt;
+          m.position.y += u.vy * dt;
+          m.position.z += u.vz * dt;
+
+          if (physics) {
+            const groundY = physics.groundHeight(m.position.x, m.position.z, 0.05);
+            if (m.position.y <= groundY + 0.02) {
+              m.position.y = groundY + 0.02;
+              u.onGround = true;
+              u.vy = 0;
+              u.vx = 0;
+              u.vz = 0;
+            }
+          }
+        }
+      }
+
       if (u.growTo !== u.size) {
         m.scale.setScalar(u.size + (u.growTo - u.size) * t);
         m.material.opacity = u.opacity * (1 - t);
-      } else if (u.life < 1) {
-        m.material.opacity = u.opacity * u.life;
+      } else {
+        m.material.opacity = u.opacity * Math.max(0, u.life / u.max);
       }
     });
   }

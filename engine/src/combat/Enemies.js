@@ -217,6 +217,9 @@ export class Enemy {
     this.state = 'WALK'; // 'WALK' | 'ATTACK' | 'DYING' | 'DEAD'
     this.attackCooldown = 0;
     this.projectileCooldown = 0;
+    /** Multiplicateurs de vague (appliqués au spawn, la config partagée reste intacte). */
+    this.damageScale = 1;
+    this.speedScale = 1;
 
     // Animation spritesheet (4 frames par ligne, 3 lignes)
     this.animRow = 0;
@@ -267,13 +270,22 @@ export class Enemy {
     this.texture.offset.set(col / 4, (2 - row) / 3);
   }
 
-  reset(x, z, groundY) {
+  /**
+   * @param {number} x
+   * @param {number} z
+   * @param {number} groundY
+   * @param {{ health?: number, damage?: number, speed?: number }} [scale] Multiplicateurs de vague
+   */
+  reset(x, z, groundY, scale = {}) {
     this.body.x = x;
     this.body.z = z;
     this.body.y = groundY;
     this.body.vy = 0;
     this.body.onGround = true;
 
+    this.damageScale = scale.damage ?? 1;
+    this.speedScale = scale.speed ?? 1;
+    this.maxHealth = Math.max(1, Math.round(this.config.health * (scale.health ?? 1)));
     this.health = this.maxHealth;
     this.isAlive = true;
     this.state = 'WALK';
@@ -440,6 +452,15 @@ export class Enemy {
     this._setFrame(2, 0);
     this.colliderMesh.visible = false;
     this.weapons?.removeTarget(this);
+    // Score et loot : écoutés par WaveManager et Drops
+    this.game.emit('mobkilled', {
+      mob: this,
+      type: this.type,
+      headshot: isHeadshot,
+      x: this.body.x,
+      y: this.body.y,
+      z: this.body.z,
+    });
   }
 
   update(dt, player, physics, enemies) {
@@ -510,7 +531,7 @@ export class Enemy {
 
     // Déplacement avec contournement réactif des obstacles
     const steer = this._steerAroundObstacles(enemies.map, moveDirX, moveDirZ, dt);
-    const speed = this.config.speed;
+    const speed = this.config.speed * this.speedScale;
     const vx = steer.x * speed;
     const vz = steer.z * speed;
     if (vx !== 0 || vz !== 0) {
@@ -529,7 +550,7 @@ export class Enemy {
       if (this.attackCooldown <= 0) {
         this.state = 'ATTACK';
         this._setFrame(1, 1);
-        player.takeDamage(this.config.damage, mb);
+        player.takeDamage(this.config.damage * this.damageScale, mb);
         this.attackCooldown = 1 / this.config.attackRate;
       }
     }
@@ -634,7 +655,6 @@ export class Enemies {
     game.on('newgame', () => this.reset());
     game.on('debug', ({ action }) => {
       if (action === 'killAll') this.killAll();
-      if (action === 'nextWave') this.spawnNextGroup();
     });
 
     this.reset();
@@ -675,20 +695,26 @@ export class Enemies {
     const targetY = pb.y + player.cfg.height * 0.6;
     p.userData.dir.set(pb.x - sb.x, targetY - originY, pb.z - sb.z).normalize();
     p.userData.speed = spitter.config.projectileSpeed || 8.5;
-    p.userData.damage = spitter.config.projectileDamage || 18;
+    p.userData.damage = (spitter.config.projectileDamage || 18) * spitter.damageScale;
     p.userData.range = spitter.config.projectileRange || 22;
     p.userData.traveled = 0;
     p.userData.radius = spitter.config.projectileRadius || 0.2;
   }
 
-  spawn(type, x, z) {
+  /**
+   * @param {'normal'|'spitter'|'elite'|'boss'} type
+   * @param {number} x
+   * @param {number} z
+   * @param {{ health?: number, damage?: number, speed?: number }} [scale] Multiplicateurs de vague
+   */
+  spawn(type, x, z, scale) {
     const pool = this._mobPools.get(type);
     if (!pool) return null;
     const mob = pool.acquire();
     if (!mob) return null;
 
     const groundY = this.physics.groundHeight(x, z, mob.config.radius);
-    mob.reset(x, z, groundY);
+    mob.reset(x, z, groundY, scale);
     this.activeMobs.push(mob);
     this.game.stats.activeEnemies = this.activeMobs.length;
     return mob;
@@ -708,44 +734,17 @@ export class Enemies {
       pool?.release(mob);
     }
     this.game.stats.activeEnemies = this.activeMobs.length;
-
-    // Si tous les zombies sont morts, réapparition d'une nouvelle meute pour continuer le combat
-    if (this.activeMobs.length === 0 && this.game.state === GameState.PLAYING) {
-      this.spawnNextGroup();
-    }
   }
 
-  /**
-   * Fait apparaître un groupe diversifié de zombies sur les points de spawn `M` de la carte.
-   */
-  spawnNextGroup() {
-    const spawns = this.map.mobSpawns;
-    if (!spawns || spawns.length === 0) return;
-
-    const types = ['normal', 'normal', 'spitter', 'elite', 'normal', 'spitter'];
-    spawns.forEach((spawn, i) => {
-      const type = types[i % types.length];
-      this.spawn(type, spawn.x, spawn.z);
-    });
-
-    // Un boss au centre ou premier spawn si vague avancée ou test
-    if (this.game.stats.wave > 0 && this.game.stats.wave % 5 === 0) {
-      this.spawn('boss', spawns[0].x, spawns[0].z);
-    }
-  }
-
+  /** Retire tous les mobs et projectiles (nouvelle partie, saut de vague) sans score ni loot. */
   reset() {
-    // Nettoie tous les mobs actifs
     for (const mob of this.activeMobs) {
       const pool = this._mobPools.get(mob.type);
       pool?.release(mob);
     }
     this.activeMobs.length = 0;
     this._projectilePool.releaseAll();
-
-    // Fait apparaître la première meute de zombies
-    this.spawnNextGroup();
-    this.game.stats.activeEnemies = this.activeMobs.length;
+    this.game.stats.activeEnemies = 0;
   }
 
   update(dt) {

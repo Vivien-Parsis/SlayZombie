@@ -63,5 +63,18 @@
       "giveAmmo": "Ammo given",
       "kill": "Player killed"
     }
+  },
+  "weapons": {
+    "pistol": "Pistol",
+    "shotgun": "Shotgun",
+    "rifle": "Assault Rifle",
+    "launcher": "Rocket Launcher"
+  },
+  "waves": {
+    "wave": "Wave {wave}",
+    "preparation": "Preparation",
+    "bossApproaching": "⚠️ WAVE {wave}: GOLIATH IS APPROACHING! ⚠️",
+    "weaponUnlocked": "★ NEW WEAPON UNLOCKED: {weapon}! ★",
+    "intermission": "Next wave ({wave}) in {sec}s"
   }
 }
