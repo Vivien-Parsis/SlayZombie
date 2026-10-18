@@ -160,14 +160,14 @@ SlayZombie/
 ✅ **Livrable** : menu, pause (Échap / perte de focus) et game over fonctionnels, FOV et échelle de rendu réglables, F3 pour le debug, config et sauvegarde validées.
 
 ### Phase 2 — Monde & déplacements
-- [ ] `maps/arena1.json` : grille ASCII de l'arène, obstacles, spawns joueur/mobs
-- [ ] `Map.js` : génération des murs/sol/plafond depuis le JSON, textures `NearestFilter`, brouillard, éclairage
-- [ ] `Player.js` : `PointerLockControls`, déplacements ZQSD, saut (espace), touches lues depuis une table de bindings (pour la redéfinition future)
-- [ ] `config/player.json` : vitesse, force de saut, gravité
-- [ ] `Player.js` : vitesse verticale, gravité, état « au sol », saut unique (pas de double saut), contrôle limité en l'air
-- [ ] `Player.js` : sprint (Maj) avec jauge d'endurance (consommation, régénération, blocage en visant ou à endurance vide), paramètres dans `player.json`
-- [ ] `Physics.js` : collisions AABB joueur ↔ murs/obstacles (avec glissement le long des murs) et collisions verticales (sol, atterrissage sur obstacles bas, plafond)
-- [ ] `maps/arena1.json` : hauteurs d'obstacles variables (certains franchissables en sautant)
+- [x] `maps/arena1.json` : grille ASCII de l'arène, obstacles, spawns joueur/mobs
+- [x] `Map.js` : génération des murs/sol/plafond depuis le JSON, textures `NearestFilter`, brouillard, éclairage
+- [x] `Player.js` : `PointerLockControls`, déplacements ZQSD, saut (espace), touches lues depuis une table de bindings (pour la redéfinition future)
+- [x] `config/player.json` : vitesse, force de saut, gravité
+- [x] `Player.js` : vitesse verticale, gravité, état « au sol », saut unique (pas de double saut), contrôle limité en l'air
+- [x] `Player.js` : sprint (Maj) avec jauge d'endurance (consommation, régénération, blocage en visant ou à endurance vide), paramètres dans `player.json`
+- [x] `Physics.js` : collisions AABB joueur ↔ murs/obstacles (avec glissement le long des murs) et collisions verticales (sol, atterrissage sur obstacles bas, plafond)
+- [x] `maps/arena1.json` : hauteurs d'obstacles variables (certains franchissables en sautant)
 
 ✅ **Livrable** : se déplacer, sprinter et sauter dans l'arène sans traverser les murs.
 

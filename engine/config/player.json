@@ -1,0 +1,16 @@
+{
+  "moveSpeed": 6,
+  "sprintMultiplier": 1.5,
+  "groundAcceleration": 60,
+  "airControl": 0.3,
+  "jumpHeight": 1.2,
+  "gravity": 28,
+  "eyeHeight": 1.7,
+  "height": 1.8,
+  "radius": 0.35,
+  "maxStamina": 100,
+  "staminaDrain": 25,
+  "staminaRegen": 18,
+  "staminaRegenDelay": 0.8,
+  "staminaResume": 20
+}

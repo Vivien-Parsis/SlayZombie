@@ -16,8 +16,8 @@ const i18nFiles = import.meta.glob('../../i18n/*.json', { query: '?raw', import:
 
 /** Fichiers sans lesquels le jeu ne peut pas démarrer. */
 const REQUIRED_FILES = {
-  config: ['settings'],
-  maps: [],
+  config: ['settings', 'player'],
+  maps: ['arena1'],
   i18n: ['fr'],
 };
 
@@ -125,6 +125,9 @@ export function validate(value, schema, ctx, path = '', fallback) {
       if (schema.enum && !schema.enum.includes(value)) {
         return invalid(ctx, path, `valeur "${value}" hors de [${schema.enum.join(', ')}]`, schema, fallback);
       }
+      if (schema.pattern && !schema.pattern.test(value)) {
+        return invalid(ctx, path, `format invalide ("${value}", attendu : ${schema.patternHint ?? schema.pattern})`, schema, fallback);
+      }
       return value;
     }
 
@@ -211,10 +214,83 @@ export const SETTINGS_SCHEMA = {
   },
 };
 
+const color = (def) => ({ type: 'string', pattern: /^#[0-9a-fA-F]{6}$/, patternHint: '#rrggbb', default: def });
+
+/** Schéma de `config/player.json` : déplacements, saut, sprint et endurance. */
+export const PLAYER_SCHEMA = {
+  type: 'object',
+  fields: {
+    moveSpeed: num(0.5, 30, 6),
+    sprintMultiplier: num(1, 3, 1.5),
+    groundAcceleration: num(1, 500, 60),
+    airControl: num(0, 1, 0.3),
+    jumpHeight: num(0.1, 5, 1.2),
+    gravity: num(1, 100, 28),
+    eyeHeight: num(0.5, 3, 1.7),
+    height: num(0.8, 3, 1.8),
+    radius: num(0.1, 1, 0.35),
+    maxStamina: num(1, 1000, 100),
+    staminaDrain: num(0, 1000, 25),
+    staminaRegen: num(0, 1000, 18),
+    staminaRegenDelay: num(0, 10, 0.8),
+    staminaResume: num(0, 1000, 20),
+  },
+};
+
+/** Schéma des cartes (`maps/*.json`) : grille ASCII, obstacles, ambiance, lumières. */
+export const MAP_SCHEMA = {
+  type: 'object',
+  fields: {
+    name: { type: 'string', minLength: 1 },
+    cellSize: num(0.5, 10, 2),
+    wallHeight: num(1, 20, 4),
+    ceilingHeight: num(1, 20, 4),
+    obstacles: {
+      type: 'array',
+      minLength: 0,
+      items: {
+        type: 'object',
+        fields: {
+          char: { type: 'string', minLength: 1 },
+          height: num(0.05, 20),
+          texture: { type: 'string', enum: ['wall', 'crate', 'concrete'], default: 'crate' },
+        },
+      },
+    },
+    theme: {
+      type: 'object',
+      fields: {
+        background: color('#14110e'),
+        fogColor: color('#14110e'),
+        fogNear: num(0, 500, 6),
+        fogFar: num(1, 500, 38),
+        ambientColor: color('#a89880'),
+        ambientIntensity: num(0, 10, 1.1),
+      },
+    },
+    lights: {
+      type: 'array',
+      items: {
+        type: 'object',
+        fields: {
+          x: num(-1000, 1000),
+          z: num(-1000, 1000),
+          y: num(0, 20, 3),
+          color: color('#ff9a55'),
+          intensity: num(0, 100, 30),
+          distance: num(0, 500, 16),
+        },
+      },
+      default: [],
+    },
+    grid: { type: 'array', minLength: 3, items: { type: 'string', minLength: 3 } },
+  },
+};
+
 /** Registre des schémas par nom de fichier (`config/<nom>.json`, `maps/<nom>.json`). */
 const SCHEMAS = {
-  config: { settings: SETTINGS_SCHEMA },
-  maps: {},
+  config: { settings: SETTINGS_SCHEMA, player: PLAYER_SCHEMA },
+  maps: { arena1: MAP_SCHEMA },
   i18n: {},
 };
 
