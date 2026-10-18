@@ -49,6 +49,7 @@
     "enemies": "Active mobs",
     "wave": "Wave",
     "position": "Position",
+    "ammo": "Ammo",
     "drawCalls": "Draw calls",
     "triangles": "Triangles",
     "tools": "F4 invincibility · F5 next wave · F6 ammo · F7 kill",

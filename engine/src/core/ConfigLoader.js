@@ -16,7 +16,7 @@ const i18nFiles = import.meta.glob('../../i18n/*.json', { query: '?raw', import:
 
 /** Fichiers sans lesquels le jeu ne peut pas démarrer. */
 const REQUIRED_FILES = {
-  config: ['settings', 'player', 'weapons'],
+  config: ['settings', 'player', 'weapons', 'enemies'],
   maps: ['arena1'],
   i18n: ['fr'],
 };
@@ -234,6 +234,9 @@ export const PLAYER_SCHEMA = {
     staminaRegen: num(0, 1000, 18),
     staminaRegenDelay: num(0, 10, 0.8),
     staminaResume: num(0, 1000, 20),
+    maxHealth: num(1, 10000, 100),
+    maxArmor: num(0, 10000, 100),
+    startArmor: num(0, 10000, 0),
   },
 };
 
@@ -297,6 +300,43 @@ export const WEAPONS_SCHEMA = {
   },
 };
 
+export const ENEMY_IDS = ['normal', 'spitter', 'elite', 'boss'];
+
+/** Schéma d'un ennemi dans `config/enemies.json`. */
+const enemySchema = () => ({
+  type: 'object',
+  fields: {
+    name: { type: 'string', minLength: 1, default: 'Zombie' },
+    health: num(1, 100000, 50),
+    speed: num(0.1, 50, 3.2),
+    damage: num(0, 1000, 15),
+    attackRate: num(0.1, 20, 1),
+    attackRange: num(0.1, 10, 1.25),
+    radius: num(0.1, 5, 0.4),
+    height: num(0.5, 10, 1.8),
+    headRatio: num(0.05, 0.9, 0.25),
+    color: color('#4a6844'),
+    preferredDistance: num(0, 100, 0),
+    projectileRange: num(0, 500, 0),
+    projectileFireRate: num(0, 20, 0),
+    projectileSpeed: num(0, 100, 0),
+    projectileDamage: num(0, 1000, 0),
+    projectileRadius: num(0.01, 5, 0.2),
+  },
+});
+
+/** Schéma de `config/enemies.json`. */
+export const ENEMIES_SCHEMA = {
+  type: 'object',
+  fields: {
+    enemies: {
+      type: 'object',
+      fields: Object.fromEntries(ENEMY_IDS.map((id) => [id, enemySchema()])),
+    },
+  },
+};
+
+
 /** Schéma des cartes (`maps/*.json`) : grille ASCII, obstacles, ambiance, lumières. */
 export const MAP_SCHEMA = {
   type: 'object',
@@ -349,7 +389,7 @@ export const MAP_SCHEMA = {
 
 /** Registre des schémas par nom de fichier (`config/<nom>.json`, `maps/<nom>.json`). */
 const SCHEMAS = {
-  config: { settings: SETTINGS_SCHEMA, player: PLAYER_SCHEMA, weapons: WEAPONS_SCHEMA },
+  config: { settings: SETTINGS_SCHEMA, player: PLAYER_SCHEMA, weapons: WEAPONS_SCHEMA, enemies: ENEMIES_SCHEMA },
   maps: { arena1: MAP_SCHEMA },
   i18n: {},
 };

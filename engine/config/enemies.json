@@ -1,0 +1,58 @@
+{
+  "enemies": {
+    "normal": {
+      "name": "Zombie",
+      "health": 50,
+      "speed": 3.2,
+      "damage": 15,
+      "attackRate": 1.0,
+      "attackRange": 1.25,
+      "radius": 0.38,
+      "height": 1.8,
+      "headRatio": 0.25,
+      "color": "#4a6844"
+    },
+    "spitter": {
+      "name": "Cracheur",
+      "health": 40,
+      "speed": 2.7,
+      "damage": 10,
+      "attackRate": 0.8,
+      "attackRange": 1.15,
+      "radius": 0.35,
+      "height": 1.7,
+      "headRatio": 0.25,
+      "color": "#76ff03",
+      "preferredDistance": 9,
+      "projectileRange": 22,
+      "projectileFireRate": 0.5,
+      "projectileSpeed": 8.5,
+      "projectileDamage": 18,
+      "projectileRadius": 0.2
+    },
+    "elite": {
+      "name": "Élite",
+      "health": 160,
+      "speed": 3.8,
+      "damage": 30,
+      "attackRate": 1.2,
+      "attackRange": 1.4,
+      "radius": 0.5,
+      "height": 2.1,
+      "headRatio": 0.22,
+      "color": "#ff6d00"
+    },
+    "boss": {
+      "name": "Goliath",
+      "health": 800,
+      "speed": 2.3,
+      "damage": 45,
+      "attackRate": 0.9,
+      "attackRange": 1.85,
+      "radius": 0.85,
+      "height": 2.8,
+      "headRatio": 0.20,
+      "color": "#ff1744"
+    }
+  }
+}

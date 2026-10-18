@@ -1,4 +1,4 @@
-﻿# SlayZombie
+# SlayZombie
 
 SlayZombie est un jeu solo de type fps. Mon inspiration principal est les jeu doom (1/2).
 Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un survivant qui doit survivre face a des vagues successives de morts-vivants. 
@@ -184,13 +184,13 @@ SlayZombie/
 ✅ **Livrable** : tirer sur des cibles statiques avec les 4 armes, avec dispersion et recul perceptibles (déblocage forcé en debug).
 
 ### Phase 4 — Ennemis
-- [ ] `config/enemies.json` : stats normal / cracheur / élite / boss (le cracheur : portée, distance préférée, cadence, vitesse et dégâts du projectile)
-- [ ] `Enemies.js` : sprites billboard (`THREE.Sprite`), animations par spritesheet (marche, attaque, mort)
-- [ ] `Enemies.js` : IA (poursuite du joueur, attaque au contact), hitbox corps + tête (headshot)
-- [ ] `Enemies.js` : IA du cracheur (garde ses distances, tire un projectile lent esquivable, utilise `ObjectPool.js` pour les projectiles)
-- [ ] `Player.js` : calcul de la direction du coup reçu (mob ou projectile) pour l'indicateur de dégâts
-- [ ] `Physics.js` : collisions mobs ↔ murs, mobs ↔ mobs, joueur ↔ mobs (le joueur ne peut pas sauter par-dessus un mob ; hitbox verticale prise en compte pour les tirs en l'air)
-- [ ] `Player.js` : santé, armure et règle de réduction des dégâts (50%)
+- [x] `config/enemies.json` : stats normal / cracheur / élite / boss (le cracheur : portée, distance préférée, cadence, vitesse et dégâts du projectile)
+- [x] `Enemies.js` : sprites billboard (`THREE.Sprite`), animations par spritesheet (marche, attaque, mort)
+- [x] `Enemies.js` : IA (poursuite du joueur, attaque au contact), hitbox corps + tête (headshot)
+- [x] `Enemies.js` : IA du cracheur (garde ses distances, tire un projectile lent esquivable, utilise `ObjectPool.js` pour les projectiles)
+- [x] `Player.js` : calcul de la direction du coup reçu (mob ou projectile) pour l'indicateur de dégâts
+- [x] `Physics.js` : collisions mobs ↔ murs, mobs ↔ mobs, joueur ↔ mobs (le joueur ne peut pas sauter par-dessus un mob ; hitbox verticale prise en compte pour les tirs en l'air)
+- [x] `Player.js` : santé, armure et règle de réduction des dégâts (50%)
 
 ✅ **Livrable** : combattre des zombies et pouvoir mourir.
 

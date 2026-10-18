@@ -31,6 +31,7 @@ export class DebugOverlay {
     this.i18n = i18n;
     this.visible = false;
     this._hitboxSources = new Set();
+    this._weapons = null;
     this._acc = 0;
     this._frames = 0;
     this._maxFrameMs = 0;
@@ -62,6 +63,11 @@ export class DebugOverlay {
   addHitboxSource(fn) {
     this._hitboxSources.add(fn);
     return () => this._hitboxSources.delete(fn);
+  }
+
+  /** Connecte le gestionnaire d'armes pour afficher les munitions en debug. */
+  setWeapons(weapons) {
+    this._weapons = weapons;
   }
 
   toggle(force = !this.visible) {
@@ -183,7 +189,7 @@ export class DebugOverlay {
     const p = game.camera.position;
     const info = game.renderer.info.render;
 
-    this.statsEl.textContent = [
+    const lines = [
       `${t('debug.fps').padEnd(12)}${fps.toFixed(0)}`,
       `${t('debug.frameTime').padEnd(12)}${avgMs.toFixed(1)} ms (max ${this._maxFrameMs.toFixed(1)})`,
       `${t('debug.enemies').padEnd(12)}${game.stats.activeEnemies}`,
@@ -191,7 +197,17 @@ export class DebugOverlay {
       `${t('debug.position').padEnd(12)}${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`,
       `${t('debug.drawCalls').padEnd(12)}${info.calls}`,
       `${t('debug.triangles').padEnd(12)}${info.triangles}`,
-    ].join('\n');
+    ];
+
+    if (this._weapons) {
+      const w = this._weapons;
+      const mag = w.inventory.magazine(w.currentId);
+      const res = w.inventory.reserve(w.weapon.ammoType);
+      const reloadInfo = w.reloading ? ` [rechargement ${Math.round(w.reloadProgress * 100)}%]` : '';
+      lines.push(`${t('debug.ammo').padEnd(12)}${mag} / ${res} (${w.currentId})${reloadInfo}`);
+    }
+
+    this.statsEl.textContent = lines.join('\n');
   }
 
   _updateHitboxes() {

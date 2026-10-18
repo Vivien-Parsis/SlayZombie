@@ -49,6 +49,7 @@
     "enemies": "Mobs actifs",
     "wave": "Vague",
     "position": "Position",
+    "ammo": "Munitions",
     "drawCalls": "Draw calls",
     "triangles": "Triangles",
     "tools": "F4 invincibilité · F5 vague suivante · F6 munitions · F7 mort",

@@ -334,6 +334,7 @@ export class Weapons extends Emitter {
   _cast(origin, dir, far) {
     this._raycaster.set(origin, dir);
     this._raycaster.far = far;
+    this._raycaster.camera = this.game.camera;
     return this._raycaster.intersectObjects(this._rayList(), false)[0] ?? null;
   }
 
@@ -436,10 +437,12 @@ export class Weapons extends Emitter {
     if (!hit) return;
     const target = hit.object.userData.target;
     if (target) {
-      const damage = w.damage * this.damageMultiplier;
-      target.takeDamage(damage, { point: hit.point, weapon: this.currentId, explosion: false });
-      this.emit('hit', { target, damage, point: hit.point });
-      this._spawnMark(hit.point, 0xff3030, 0.07, 6);
+      const baseDamage = w.damage * this.damageMultiplier;
+      const res = target.takeDamage(baseDamage, { point: hit.point, weapon: this.currentId, explosion: false });
+      const damage = res?.damage ?? baseDamage;
+      const headshot = res?.headshot ?? false;
+      this.emit('hit', { target, damage, point: hit.point, headshot });
+      this._spawnMark(hit.point, headshot ? 0xffff00 : 0xff3030, headshot ? 0.11 : 0.07, 6);
     } else {
       this._spawnMark(hit.point, 0xd8b060, 0.05, 6);
     }

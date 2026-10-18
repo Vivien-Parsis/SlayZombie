@@ -12,5 +12,8 @@
   "staminaDrain": 25,
   "staminaRegen": 18,
   "staminaRegenDelay": 0.8,
-  "staminaResume": 20
+  "staminaResume": 20,
+  "maxHealth": 100,
+  "maxArmor": 100,
+  "startArmor": 0
 }
