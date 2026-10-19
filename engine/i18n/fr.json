@@ -73,6 +73,7 @@
     "fov": "Champ de vision (FOV)",
     "renderScale": "Échelle de rendu",
     "fullscreen": "Plein écran",
+    "showFps": "Afficher les FPS",
     "volume": "Volume audio",
     "sensitivity": "Sensibilité souris",
     "language": "Langue",

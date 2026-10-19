@@ -123,6 +123,11 @@ export class UIManager {
     this._layoutMap = null;
     this._keyLabelOverrides = {};
     this._initKeyboardLayout();
+
+    // Compteur FPS
+    this._fpsAcc = 0;
+    this._fpsFrames = 0;
+    this._currentFps = 60;
   }
 
   _initKeyboardLayout() {
@@ -354,7 +359,8 @@ export class UIManager {
         h('div', { class: 'hud-panel', id: 'hud-wave-box' },
           h('span', { id: 'hud-wave-val' }, 'PRÉPARATION')),
         h('div', { id: 'hud-intermission-val' })),
-      h('div', { style: 'width: 120px;' }), // équilibre visuel avec le score
+      h('div', { class: 'hud-panel', id: 'hud-fps-box' },
+        h('span', { id: 'hud-fps-val' }, `${this._currentFps} FPS`)),
     );
     this._bannerEl = h('div', { id: 'hud-center-banner' });
     this.hud.append(this._topBar, this._bannerEl);
@@ -503,6 +509,32 @@ export class UIManager {
 
   _updateTopBar(dt) {
     if (!this.waveManager) return;
+
+    // Calcul et affichage des FPS
+    this._fpsAcc += dt;
+    this._fpsFrames += 1;
+    if (this._fpsAcc >= 0.25) {
+      this._currentFps = Math.max(1, Math.round(this._fpsFrames / this._fpsAcc));
+      this._fpsAcc = 0;
+      this._fpsFrames = 0;
+    }
+
+    const fpsBox = document.getElementById('hud-fps-box');
+    const fpsVal = document.getElementById('hud-fps-val');
+    const showFps = this.game?.settings?.showFps ?? true;
+    if (fpsBox) {
+      fpsBox.style.display = showFps ? 'flex' : 'none';
+    }
+    if (showFps && fpsVal) {
+      fpsVal.textContent = `${this._currentFps} FPS`;
+      if (this._currentFps >= 55) {
+        fpsVal.style.color = '#69f0ae';
+      } else if (this._currentFps >= 30) {
+        fpsVal.style.color = '#ffd54f';
+      } else {
+        fpsVal.style.color = '#ff5252';
+      }
+    }
 
     // Score
     const scoreVal = document.getElementById('hud-score-val');
@@ -871,6 +903,17 @@ export class UIManager {
       },
     }, isFullscreen ? i18n.t('settings.on') : i18n.t('settings.off'));
 
+    const showFps = s.showFps ?? true;
+    const fpsBtn = h('button', {
+      type: 'button',
+      id: 'setting-fps-toggle',
+      class: `toggle-btn ${showFps ? 'active' : ''}`,
+      onclick: () => {
+        game.updateSettings({ showFps: !showFps });
+        this.show('settings');
+      },
+    }, showFps ? i18n.t('settings.on') : i18n.t('settings.off'));
+
     const languageSelect = h('select', {
       id: 'setting-language',
       onchange: (e) => game.updateSettings({ language: e.target.value }),
@@ -889,6 +932,9 @@ export class UIManager {
       h('div', { class: 'field-toggle' },
         h('span', {}, i18n.t('settings.fullscreen')),
         fsBtn),
+      h('div', { class: 'field-toggle' },
+        h('span', {}, i18n.t('settings.showFps')),
+        fpsBtn),
       h('div', { class: 'field' },
         h('label', { for: 'setting-language' }, i18n.t('settings.language')),
         languageSelect),

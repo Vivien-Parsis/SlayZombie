@@ -76,6 +76,7 @@
     "fov": "Field of View (FOV)",
     "renderScale": "Render scale",
     "fullscreen": "Fullscreen",
+    "showFps": "Show FPS",
     "volume": "Audio volume",
     "sensitivity": "Mouse sensitivity",
     "language": "Language",

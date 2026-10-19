@@ -20,6 +20,12 @@ const SPRITE_KICK_DECAY = 14;
 const ZOOM_SPEED = 12;
 const ROCKET_HIT_PUSHBACK = 0.05;
 
+const ROCKET_BOX_SIZE = new THREE.Vector3(0.24, 0.24, 0.48);
+const BULLET_IMPACT_SIZE = new THREE.Vector3(0.22, 0.22, 0.22);
+const BULLET_STEP_SIZE = new THREE.Vector3(0.12, 0.12, 0.12);
+const DEBUG_BULLET_DURATION = 0.45;
+const DEBUG_EXPLOSION_DURATION = 0.4;
+
 /** Dessine un sprite d'arme placeholder (pixel art 64×64, sera remplacé en phase 8). */
 function makeWeaponTexture(id, color) {
   const canvas = document.createElement('canvas');
@@ -148,6 +154,9 @@ export class Weapons extends Emitter {
     this._fwd = new THREE.Vector3();
     this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
     this._quat = new THREE.Quaternion();
+
+    this._debugBullets = [];
+    this._debugExplosions = [];
 
     this._buildFx();
     this._buildSprite();
@@ -415,6 +424,17 @@ export class Weapons extends Emitter {
     this._updateProjectiles(dt);
     this._updateFx(dt);
     this._updateSprite(dt);
+
+    for (let i = this._debugBullets.length - 1; i >= 0; i--) {
+      const b = this._debugBullets[i];
+      b.life -= dt;
+      if (b.life <= 0) this._debugBullets.splice(i, 1);
+    }
+    for (let i = this._debugExplosions.length - 1; i >= 0; i--) {
+      const ex = this._debugExplosions[i];
+      ex.life -= dt;
+      if (ex.life <= 0) this._debugExplosions.splice(i, 1);
+    }
   }
 
   // ───────────────────────────── Tir ─────────────────────────────
@@ -462,9 +482,24 @@ export class Weapons extends Emitter {
 
   _hitscan(dir) {
     const w = this.weapon;
+    const origin = this._origin.clone();
     const hit = this._cast(this._origin, dir, w.range);
+    const endPoint = hit ? hit.point.clone() : origin.clone().addScaledVector(dir, w.range);
+    const target = hit?.object?.userData?.target ?? null;
+
+    // Enregistrement de la balle pour le mode debug (hitbox et tracer)
+    this._debugBullets.push({
+      start: origin,
+      end: endPoint,
+      dir: dir.clone(),
+      hit: !!hit,
+      target,
+      life: DEBUG_BULLET_DURATION,
+      maxLife: DEBUG_BULLET_DURATION,
+    });
+    if (this._debugBullets.length > 64) this._debugBullets.shift();
+
     if (!hit) return;
-    const target = hit.object.userData.target;
     if (target) {
       const baseDamage = w.damage * this.damageMultiplier;
       const res = target.takeDamage(baseDamage, { point: hit.point, weapon: this.currentId, explosion: false });
@@ -542,6 +577,14 @@ export class Weapons extends Emitter {
   _explode(center) {
     const w = this.config.weapons.launcher;
     const radius = w.explosionRadius;
+    this._debugExplosions.push({
+      center: center.clone(),
+      radius,
+      life: DEBUG_EXPLOSION_DURATION,
+      maxLife: DEBUG_EXPLOSION_DURATION,
+    });
+    if (this._debugExplosions.length > 16) this._debugExplosions.shift();
+
     this.emit('explosion', { center, radius });
     this.game.emit('weapon_explosion', { center, radius });
     this._spawnFx(center, 0xff9a30, 0.3, 0.35, radius, 0.7);
@@ -726,6 +769,8 @@ export class Weapons extends Emitter {
   _clearTransient() {
     this._fxPool.releaseAll();
     this._rockets.releaseAll();
+    this._debugBullets.length = 0;
+    this._debugExplosions.length = 0;
   }
 
   // ───────────────────────────── Sprite d'arme (placeholder) ─────────────────────────────
@@ -771,5 +816,54 @@ export class Weapons extends Emitter {
     sprite.material.rotation = this._reloading ? Math.sin(this.reloadProgress * Math.PI) * 0.35 : 0;
   }
 
+  /**
+   * Retourne les boîtes de debug de toutes les balles / roquettes / explosions récentes (F3).
+   */
+  getBulletHitboxes() {
+    const list = [];
 
+    // Roquettes actives en vol
+    this._rockets.forEachActive((r) => {
+      const box = new THREE.Box3();
+      box.setFromCenterAndSize(r.position, ROCKET_BOX_SIZE);
+      list.push({ box, color: 0xff9500 });
+    });
+
+    // Explosions de roquettes (rayon de dégâts de zone)
+    for (const ex of this._debugExplosions) {
+      const s = ex.radius * 2;
+      const box = new THREE.Box3();
+      box.setFromCenterAndSize(ex.center, new THREE.Vector3(s, s, s));
+      list.push({ box, color: 0xff6600 });
+    }
+
+    // Balles hitscan récentes (impact + points sur la trajectoire)
+    for (const b of this._debugBullets) {
+      const impactBox = new THREE.Box3();
+      impactBox.setFromCenterAndSize(b.end, BULLET_IMPACT_SIZE);
+      list.push({ box: impactBox, color: b.target ? 0xffcc00 : 0xff3b30 });
+
+      const dist = b.start.distanceTo(b.end);
+      const step = 2.0;
+      for (let d = step; d < dist - 0.5; d += step) {
+        const pt = b.start.clone().addScaledVector(b.dir, d);
+        const stepBox = new THREE.Box3();
+        stepBox.setFromCenterAndSize(pt, BULLET_STEP_SIZE);
+        list.push({ box: stepBox, color: 0xff4444 });
+      }
+    }
+
+    return list;
+  }
+
+  /**
+   * Retourne les lignes de visée / trajectoire des balles récentes pour DebugOverlay (F3).
+   */
+  getBulletTraces() {
+    return this._debugBullets.map((b) => ({
+      start: b.start,
+      end: b.end,
+      color: b.target ? 0xffcc00 : 0xff3b30,
+    }));
+  }
 }

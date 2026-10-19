@@ -282,10 +282,19 @@ export class GameMap {
 
     // Éclairage
     this.group.add(new THREE.AmbientLight(new THREE.Color(theme.ambientColor), theme.ambientIntensity));
+    const lampGeo = new THREE.CylinderGeometry(0.25, 0.32, 0.12, 8);
+    this._geometries.push(lampGeo);
     for (const l of this.data.lights) {
+      const ly = (l.y !== undefined && l.y > 0) ? l.y : (this.ceilingHeight - 0.6);
       const light = new THREE.PointLight(new THREE.Color(l.color), l.intensity, l.distance, 1.5);
-      light.position.set(l.x * cs, l.y, l.z * cs);
+      light.position.set(l.x * cs, ly, l.z * cs);
       this.group.add(light);
+
+      // Spot lumineux visible au plafond
+      const lampMat = new THREE.MeshBasicMaterial({ color: l.color, fog: false });
+      const lamp = new THREE.Mesh(lampGeo, lampMat);
+      lamp.position.set(l.x * cs, this.ceilingHeight - 0.06, l.z * cs);
+      this.group.add(lamp);
     }
   }
 

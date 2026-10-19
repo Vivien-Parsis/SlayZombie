@@ -51,6 +51,22 @@ export class DebugOverlay {
       },
       onAcquire: (h) => { h.visible = true; },
       onRelease: (h) => { h.visible = false; },
+      size: 64,
+    });
+
+    this._traceSources = new Set();
+    this._tracePool = new ObjectPool({
+      create: () => {
+        const positions = new Float32Array(6);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.LineBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.85, depthTest: false });
+        const line = new THREE.Line(geo, mat);
+        this._hitboxGroup.add(line);
+        return line;
+      },
+      onAcquire: (l) => { l.visible = true; },
+      onRelease: (l) => { l.visible = false; },
       size: 16,
     });
 
@@ -61,10 +77,17 @@ export class DebugOverlay {
     this._refresh();
   }
 
-  /** Enregistre une source de hitboxes : `fn()` retourne un itérable de `THREE.Box3`. */
-  addHitboxSource(fn) {
-    this._hitboxSources.add(fn);
-    return () => this._hitboxSources.delete(fn);
+  /** Enregistre une source de hitboxes : `fn()` retourne un itérable de `THREE.Box3` ou `{ box: THREE.Box3, color: number }`. */
+  addHitboxSource(fn, defaultColor = 0x00ff66) {
+    const entry = typeof fn === 'function' ? { fn, color: defaultColor } : fn;
+    this._hitboxSources.add(entry);
+    return () => this._hitboxSources.delete(entry);
+  }
+
+  /** Enregistre une source de tracés de tirs : `fn()` retourne un itérable de `{ start: THREE.Vector3, end: THREE.Vector3, color?: number }`. */
+  addTraceSource(fn) {
+    this._traceSources.add(fn);
+    return () => this._traceSources.delete(fn);
   }
 
   /** Connecte le gestionnaire d'armes pour afficher les munitions en debug. */
@@ -96,7 +119,10 @@ export class DebugOverlay {
     this.visible = force;
     this.el.hidden = !this.visible;
     this._hitboxGroup.visible = this.visible;
-    if (!this.visible) this._helperPool.releaseAll();
+    if (!this.visible) {
+      this._helperPool.releaseAll();
+      this._tracePool.releaseAll();
+    }
     this._refresh();
     return this.visible;
   }
@@ -197,6 +223,7 @@ export class DebugOverlay {
     }
 
     this._updateHitboxes();
+    this._updateTraces();
 
     if (this._acc >= STATS_REFRESH_S) {
       this._renderStats();
@@ -237,10 +264,43 @@ export class DebugOverlay {
 
   _updateHitboxes() {
     this._helperPool.releaseAll();
-    for (const source of this._hitboxSources) {
-      for (const box of source()) {
+    for (const entry of this._hitboxSources) {
+      const fn = typeof entry === 'function' ? entry : entry.fn;
+      const defaultColor = entry.color ?? 0x00ff66;
+      const items = fn();
+      if (!items) continue;
+      for (const item of items) {
+        if (!item) continue;
+        const isBox = item instanceof THREE.Box3 || (item.min && item.max && !item.box);
+        const box = isBox ? item : item.box;
+        if (!box) continue;
+        const color = (!isBox && item.color !== undefined) ? item.color : defaultColor;
         const helper = this._helperPool.acquire();
+        if (!helper) break;
         helper.box.copy(box);
+        if (helper.material?.color) {
+          helper.material.color.setHex(color);
+        }
+      }
+    }
+  }
+
+  _updateTraces() {
+    this._tracePool.releaseAll();
+    for (const fn of this._traceSources) {
+      const traces = fn();
+      if (!traces) continue;
+      for (const t of traces) {
+        if (!t?.start || !t?.end) continue;
+        const line = this._tracePool.acquire();
+        if (!line) break;
+        const pos = line.geometry.attributes.position;
+        pos.setXYZ(0, t.start.x, t.start.y, t.start.z);
+        pos.setXYZ(1, t.end.x, t.end.y, t.end.z);
+        pos.needsUpdate = true;
+        if (t.color !== undefined && line.material?.color) {
+          line.material.color.setHex(t.color);
+        }
       }
     }
   }

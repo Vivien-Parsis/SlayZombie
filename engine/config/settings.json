@@ -4,6 +4,7 @@
   "fov": 90,
   "renderScale": 1,
   "fullscreen": false,
+  "showFps": true,
   "language": "fr",
   "accessibility": {
     "reduceFlashes": false,

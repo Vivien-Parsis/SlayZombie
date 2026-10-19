@@ -64,7 +64,7 @@ Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un
 - résolution et FOV réglables dans les paramètres : FOV (60 à 110°, défaut 90°), échelle de rendu (50 à 100 %), plein écran. Le zoom de visée est calculé à partir du FOV choisi
 - sauvegarde (`localStorage`, fonctionne aussi dans Electron) : meilleur score, touches, volume, sensibilité, FOV, échelle de rendu, langue, options d'accessibilité. Sauvegarde versionnée : si les données sont corrompues ou d'une ancienne version, retour aux valeurs par défaut sans planter
 - validation des JSON : chaque fichier de `config/` et `maps/` est vérifié au chargement (champs obligatoires, types, bornes). Valeur invalide = valeur par défaut + avertissement en console ; erreur bloquante = écran d'erreur indiquant le fichier et le champ fautif
-- mode debug (F3, désactivé par défaut) : affichage FPS/temps de frame, nombre de mobs actifs, vague, position, hitboxes ; outils de test (invincibilité, passer à la vague suivante, donner des munitions). Les scores obtenus avec ces outils ne sont pas enregistrés
+- mode debug (F3, désactivé par défaut avec modale de confirmation) : affichage FPS/temps de frame, nombre de mobs actifs, vague, position, hitboxes (joueur, ennemis, obstacles, balles hitscan avec tracés, roquettes et projectiles de cracheur avec code couleur) ; outils de test (invincibilité, passer à la vague suivante, donner des munitions). Les scores obtenus avec ces outils ne sont pas enregistrés
 - pause : touche Échap, libère la souris et ouvre le menu pause (reprendre, paramètres, quitter vers le menu). Le jeu est totalement gelé (vagues, boosts, mobs, projectiles, sons). Pause automatique si la fenêtre perd le focus ou si le pointer lock est perdu
 - accessibilité (options sauvegardées) : réduction des flashs (dégâts, explosions, teinte des boosts), désactivation du tremblement de caméra, du balancement de marche et du recul visuel, sous-titres sonores (ex. « [Cracheur] », « [Explosion] »)
 - indicateur de direction des dégâts : flèche/arc rouge autour du viseur pointant vers la source du coup reçu (corps à corps ou projectile de cracheur), orienté par rapport à la caméra et qui s'estompe en ~1 s
@@ -228,7 +228,7 @@ SlayZombie/
 
 ### Phase 6 — Interface
 
-- [x] `UIManager.js` : HUD (vie, armure, endurance, munitions chargeur/réserve, icône d'arme, vague, score, notification de déblocage d'arme)
+- [x] `UIManager.js` : HUD (vie, armure, endurance, munitions chargeur/réserve, icône d'arme, vague, score, notification de déblocage d'arme, compteur FPS)
 - [x] HUD des boosts actifs : icônes + temps restant
 - [x] Indicateurs sur le viseur : tir, hitmarker, headshot, dégâts reçus, rechargement, ramassage, changement d'arme
 - [x] Viseur dynamique : écartement des branches lié à la dispersion actuelle de l'arme (tir, mouvement, sprint, saut, visée)

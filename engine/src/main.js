@@ -160,7 +160,10 @@ function bootstrap() {
       player.getBox(),
       ...enemies.getAllHitboxes(),
       ...map.boxesNear(player.body.x, player.body.z, DEBUG_BOX_RADIUS),
+      ...weapons.getBulletHitboxes(),
     ]);
+
+    debug.addTraceSource(() => weapons.getBulletTraces());
 
     game.on('settings', (settings) => i18n.setLanguage(settings.language));
 

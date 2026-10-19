@@ -185,6 +185,7 @@ export const SETTINGS_SCHEMA = {
     fov: num(60, 110, 90, { integer: true }),
     renderScale: num(0.5, 1, 1),
     fullscreen: bool(false),
+    showFps: bool(true),
     language: { type: 'string', enum: ['fr', 'en'], default: 'fr' },
     accessibility: {
       type: 'object',

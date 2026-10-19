@@ -138,8 +138,9 @@ Sources lumineuses dynamiques créant des atmosphères tamisées ou des zones ch
 ]
 ```
 
-- `x`, `z` : Position en coordonnées mondes dans la grille (en mètres : $colonne \times cellSize$).
-- `y` : Hauteur de la source lumineuse par rapport au sol (ex: `3` m).
+- `x`, `z` : Position en cases de la grille (colonne et ligne). Le moteur multiplie automatiquement par `cellSize` pour placer la lumière en mètres 3D (ex: pour le centre de la colonne 5, `x = 5.5`).
+- `y` : Hauteur de la source lumineuse par rapport au sol en mètres (défaut : sous le plafond, ex: `3.4` m).
+- Des spots lumineux 3D visibles sont automatiquement modélisés et fixés au plafond à ces emplacements.
 - `color` : Couleur hexadécimale de la torche / lampe.
 - `intensity` : Puissance de la lumière.
 - `distance` : Rayon de portée de la lumière en mètres.

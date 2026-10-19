@@ -831,7 +831,23 @@ export class Enemies extends Emitter {
   }
 
   /**
-   * Retourne toutes les boîtes de debug des ennemis actifs pour DebugOverlay (F3).
+   * Retourne les boîtes de debug des projectiles de cracheur actifs (F3).
+   */
+  getProjectileHitboxes() {
+    const boxes = [];
+    const size = new THREE.Vector3();
+    this._projectilePool.forEachActive((p) => {
+      const d = (p.userData?.radius || 0.2) * 2;
+      size.set(d, d, d);
+      const box = new THREE.Box3();
+      box.setFromCenterAndSize(p.position, size);
+      boxes.push({ box, color: 0x76ff03 });
+    });
+    return boxes;
+  }
+
+  /**
+   * Retourne toutes les boîtes de debug des ennemis actifs et de leurs projectiles pour DebugOverlay (F3).
    */
   getAllHitboxes() {
     const boxes = [];
@@ -840,6 +856,7 @@ export class Enemies extends Emitter {
         boxes.push(...mob.getBoxes());
       }
     }
+    boxes.push(...this.getProjectileHitboxes());
     return boxes;
   }
 }
