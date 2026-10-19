@@ -1,6 +1,6 @@
 # SlayZombie
 
-FPS rétro post-apocalyptique en 3D / sprites 2D inspiré des classiques Doom (1 & 2). 
+FPS rétro post-apocalyptique en 3D / sprites 2D inspiré des classiques Doom (1 & 2).
 Le jeu est jouable directement dans le navigateur ou via une application de bureau Windows (Electron).
 
 ---
@@ -10,8 +10,7 @@ Le jeu est jouable directement dans le navigateur ou via une application de bure
 - [Node.js](https://nodejs.org/) (version 18+ recommandée)
 - npm (fourni avec Node.js)
 
---- 
-
+---
 
 ## Installation
 
@@ -26,19 +25,25 @@ npm install
 ## Version Web (Navigateur)
 
 ### Lancer le serveur de développement
+
 Démarre le serveur local Vite avec rechargement à chaud (Hot Reload) :
+
 ```bash
 npm run dev
 ```
+
 Ouvrez l'adresse indiquée (ex. `http://localhost:5173`) dans votre navigateur.
 
 ### Construire la version Web (Production)
+
 Compile et optimise tous les assets dans le dossier `dist/` :
+
 ```bash
 npm run build
 ```
 
 Pour tester le rendu de production en local :
+
 ```bash
 npm run preview
 ```
@@ -48,16 +53,21 @@ npm run preview
 ## Version Bureau (Electron)
 
 ### Lancer l'application Electron en local
+
 Pour exécuter le jeu dans la fenêtre native Electron :
+
 ```bash
 npm run electron
 ```
 
 ### Créer l'exécutable d'installation (.exe)
+
 Pour packager et compiler l'application de bureau pour Windows :
+
 ```bash
 npm run electron:build
 ```
+
 L'exécutable d'installation prêt à l'emploi sera généré dans le dossier `dist-electron/` ou `release/`.
 
 ---
@@ -66,15 +76,18 @@ L'exécutable d'installation prêt à l'emploi sera généré dans le dossier `d
 
 Le projet dispose d'une image Docker multi-stage (compilation automatique avec Node/Vite puis service statique ultra-léger avec Nginx Alpine).
 
-### 1. Construire l'image Docker :
+### 1. Construire l'image Docker
+
 ```bash
 docker build -t slayzombie .
 ```
 
-### 2. Démarrer le conteneur :
+### 2. Démarrer le conteneur
+
 ```bash
 docker run -d -p 8080:80 --name slayzombie slayzombie
 ```
+
 Le jeu sera accessible immédiatement sur : `http://localhost:8080`
 
 ---
@@ -87,6 +100,7 @@ Le jeu intègre un overlay de débogage affichant les FPS, le temps de rendu par
 > L'utilisation d'un outil de débogage marque la partie comme modifiée (`tainted`), désactivant l'enregistrement du meilleur score pour cette session.
 
 ### 1. Raccourcis Clavier
+
 - **F3** : Afficher / masquer le menu de débogage et les hitboxes 3D.
 - **F4** : Basculer l'invincibilité (Godmode).
 - **F5** : Passer à la vague suivante.
@@ -94,6 +108,7 @@ Le jeu intègre un overlay de débogage affichant les FPS, le temps de rendu par
 - **F7** : Mort instantanée (tester l'écran de Game Over).
 
 ### 2. Depuis la Console du Navigateur (F12)
+
 Si votre clavier ne dispose pas de touches de fonction directes (ex. ordinateurs portables avec touches multimédias `Fn`), vous pouvez ouvrir les outils de développement (**F12** ou `Ctrl + Maj + I`) et taper simplement dans l'onglet **Console** :
 
 ```javascript
@@ -112,9 +127,9 @@ debug.kill();       // Termine la partie (Game Over)
 ---
 
 ## Technologies
+
 - **Moteur 3D & Sprites** : Three.js
 - **Bundler** : Vite
 - **Desktop Wrapper** : Electron
 - **Audio** : Web Audio API procédurale
 - **Conteneurisation** : Docker (Nginx Alpine)
-

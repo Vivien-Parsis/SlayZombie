@@ -699,7 +699,7 @@ export class UIManager {
           type: 'button',
           id: 'btn-menu-sources',
           onclick: () => this._showSourcesModal(),
-        }, '📜 ' + (i18n ? i18n.t('menu.sources') : 'Sources & Licences'))
+        }, i18n ? i18n.t('menu.sources') : 'Sources & Licences')
       )
     );
   }
@@ -1038,14 +1038,6 @@ export class UIManager {
     let currentTable = null;
     let currentHeaders = [];
 
-    const sectionIcons = {
-      sprites: '👾',
-      sons: '🔊',
-      audio: '🔊',
-      textures: '🧱',
-      polices: '🔤',
-      fonts: '🔤',
-    };
 
     const flushTable = () => {
       if (currentTable) {
@@ -1081,16 +1073,8 @@ export class UIManager {
       if (line.startsWith('## ')) {
         flushSection();
         const sectionTitle = line.slice(3).trim();
-        const lower = sectionTitle.toLowerCase();
-        let icon = '📁';
-        for (const [k, ic] of Object.entries(sectionIcons)) {
-          if (lower.includes(k)) {
-            icon = ic;
-            break;
-          }
-        }
         currentSection = h('div', { class: 'sources-section' },
-          h('h3', { class: 'sources-section-title' }, `${icon} ${sectionTitle}`)
+          h('h3', { class: 'sources-section-title' }, sectionTitle)
         );
         continue;
       }

@@ -1,7 +1,7 @@
 # SlayZombie
 
 SlayZombie est un jeu solo de type fps. Mon inspiration principal est les jeu doom (1/2).
-Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un survivant qui doit survivre face a des vagues successives de morts-vivants. 
+Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un survivant qui doit survivre face a des vagues successives de morts-vivants.
 
 ## Techno
 
@@ -10,11 +10,11 @@ Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un
 - **Moteur 3D & Sprites** : Three.js (rendu 3D, billboarding 2D avec `THREE.Sprite`, textures pixel art nettes via `NearestFilter`, caméra FPS via `PointerLockControls`)
 - **Bundler & Outillage** : Vite
 - **Application Desktop** : Electron
-- **Physique & Collisions** : Détection AABB (Axis-Aligned Bounding Box) custom pour des déplacements rapides et réactifs type Doom 
+- **Physique & Collisions** : Détection AABB (Axis-Aligned Bounding Box) custom pour des déplacements rapides et réactifs type Doom
 - **Audio** : Web Audio API / Howler.js (support de l'audio 3D spatialisé)
 - **Déploiement Web** : Docker (serveur Nginx Alpine multi-stage)
 
-## Contrainte 
+## Contrainte
 
 - jeu premiere personne en 3D
 - graphisme des sprites en 2D, les mobs regardes les joueurs. (comme dans doom 1/2)
@@ -72,7 +72,7 @@ Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un
 - cohérence du pixel art : une seule palette de couleurs documentée, une résolution fixe par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64), `NearestFilter` partout, aucun lissage, police pixel pour le HUD et les menus
 - langues : tous les textes dans `engine/i18n/` (`fr.json` par défaut, `en.json`), aucun texte en dur dans le code, choix de la langue dans les paramètres, retour au français si une clé manque
 
-## Structure dossier    
+## Structure dossier
 
 ```text
 SlayZombie/
@@ -80,17 +80,27 @@ SlayZombie/
 ├── .dockerignore              # Fichiers exclus du build Docker
 ├── Dockerfile                 # Conteneur multi-stage (build Vite + serveur Nginx Alpine)
 ├── package.json               # Dépendances (Three.js, Vite, Electron) et scripts
+├── package-lock.json          # Verrouillage exact des versions des dépendances npm
 ├── vite.config.js             # Configuration de Vite pour le bundling
 ├── electron-main.js           # Script principal d'Electron pour l'app de bureau
 ├── index.html                 # Point d'entrée HTML de l'application
 ├── README.md                  # Guide de lancement et de build (Web & Electron)
 ├── PROJECT.md                 # Spécifications et documentation du projet
-├── SOURCE.md                  # Sources et licences des sons et ressources libres
+├── SOURCE.md                  # Sources et licences des ressources libres
+├── node_modules/              # Dépendances du projet installées via npm (non versionné)
+├── public/                    # Assets statiques distribués à la racine (icônes, favicon)
+│   ├── favicon.ico            # Favicon classique pour navigateurs web
+│   ├── icon.ico               # Icône Windows multi-résolution pour l'application Electron
+│   ├── icon.png               # Icône haute résolution (256×256)
+│   └── icon.svg               # Icône vectorielle SVG
+├── scripts/                   # Scripts utilitaires de développement et d'automatisation
+│   └── generate-icons.js      # Générateur des formats d'icônes (.ico, .png) depuis le SVG
 └── engine/
     ├── assets/
-    │   ├── audio/             # Sons : tirs, cris de zombies, bruits d'impact, ambiance post-apo
-    │   ├── sprites/           # Sprites 2D pixel art (zombies, armes HUD, loots, icones)
-    │   └── textures/          # Textures 3D de l'environnement (murs délabrés, sols, plafonds)
+    │   ├── audio/             # Sons importés : tirs, cris de zombies, bruits d'impact, ambiance post-apo
+    │   ├── sprites/           # Sprites 2D pixel art (zombies, armes HUD, loots, icônes)
+    │   ├── textures/          # Textures 3D de l'environnement (murs délabrés, sols, plafonds)
+    │   └── image/             # Images et icônes sources (icon.svg)
     ├── config/                # Fichiers JSON éditables pour paramétrer facilement tout le jeu
     │   ├── player.json        # Stats du joueur : PV, vitesse, sprint, endurance, force de saut, gravité, hauteur des yeux
     │   ├── settings.json      # Valeurs par défaut des paramètres : FOV, échelle de rendu, volume, sensibilité, langue, accessibilité
@@ -100,10 +110,14 @@ SlayZombie/
     │   ├── items.json         # Soins (+10), armures (+15 casque, +100 plastron) et loots de munitions
     │   └── boosts.json        # Boosts temporaires : effet, multiplicateur, durée, taux de drop par type de mob
     ├── i18n/                  # Textes du jeu par langue (aucun texte en dur dans le code)
+    │   ├── README.md          # Guide de contribution aux traductions
     │   ├── fr.json            # Français (langue par défaut)
-    │   └── en.json            # Anglais
+    │   ├── en.json            # Anglais
+    │   └── template.json      # Gabarit vierge pour ajouter de nouvelles langues
     ├── maps/                  # Arènes de jeu au format JSON (grille ASCII + métadonnées)
-    │   └── arena1.json        # Première arène : disposition des murs, obstacles, textures et spawns
+    │   ├── README.md          # Guide de création et format des maps
+    │   ├── arena1.json        # Première arène : disposition des murs, obstacles, textures et spawns
+    │   └── template.json      # Modèle de conception pour nouvelles maps
     ├── src/
     │   ├── main.js            # Point d'entrée JavaScript et instanciation du jeu
     │   ├── core/              # Noyau du moteur, indépendant du gameplay
@@ -126,11 +140,12 @@ SlayZombie/
     │   │   ├── WaveManager.js # Gestionnaire des vagues et progression de la difficulté
     │   │   ├── Drops.js       # Gestion des objets au sol récupérables après la mort des monstres
     │   │   └── Boosts.js      # Boosts temporaires actifs : application des multiplicateurs, timers, expiration
-    │   ├── effects/           # Rendu et sons d'ambiance/action
-    │   │   ├── AudioManager.js # Moteur audio et spatialisation 3D
-    │   │   └── FxManager.js   # Gestion des effets visuels (explosions, tirs, etc.)
+    │   ├── audio/             # Système audio et bruitages
+    │   │   └── AudioManager.js # Moteur audio, synthèse sonore et spatialisation 3D
+    │   ├── fx/                # Rendu des effets visuels
+    │   │   └── FxManager.js   # Particules, sang, débris, éclairs de tir et impacts
     │   └── ui/
-    │       └── UIManager.js   # HUD pixel art (barres, endurance, icones, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus (pause, paramètres, reconfiguration touches)
+    │       └── UIManager.js   # HUD pixel art (barres, endurance, icones, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus (pause, paramètres, reconfiguration touches, sources)
     └── styles/
         └── main.css           # Styles graphiques du HUD rétro, des menus et du canvas
 ```
@@ -140,6 +155,7 @@ SlayZombie/
 > Chaque phase se termine par une version **jouable/testable**. Les assets sont d'abord des placeholders (formes et couleurs simples), puis remplacés par le pixel art final en phase 8.
 
 ### Phase 0 — Initialisation du projet
+
 - [x] `package.json` : dépendances (three, vite, electron, electron-builder, howler) + scripts (`dev`, `build`, `preview`, `electron`, `electron:build`)
 - [x] `vite.config.js` : `base: './'` (obligatoire pour Electron), gestion des assets
 - [x] `.gitignore`, `SOURCE.md` (vide, rempli au fur et à mesure)
@@ -149,6 +165,7 @@ SlayZombie/
 ✅ **Livrable** : `npm run dev` affiche une scène 3D.
 
 ### Phase 1 — Noyau du moteur
+
 - [x] `Game.js` : renderer, scène, caméra, boucle `requestAnimationFrame` avec delta time, redimensionnement, échelle de rendu et FOV réglables
 - [x] `Game.js` : machine d'états (`MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`) ; Échap = pause, pause automatique à la perte du focus / du pointer lock, gel complet de la simulation
 - [x] `ConfigLoader.js` : chargement des fichiers JSON de `config/` et `maps/` avec validation (champs, types, bornes, valeurs par défaut, écran d'erreur clair)
@@ -160,6 +177,7 @@ SlayZombie/
 ✅ **Livrable** : menu, pause (Échap / perte de focus) et game over fonctionnels, FOV et échelle de rendu réglables, F3 pour le debug, config et sauvegarde validées.
 
 ### Phase 2 — Monde & déplacements
+
 - [x] `maps/arena1.json` : grille ASCII de l'arène, obstacles, spawns joueur/mobs
 - [x] `Map.js` : génération des murs/sol/plafond depuis le JSON, textures `NearestFilter`, brouillard, éclairage
 - [x] `Player.js` : `PointerLockControls`, déplacements ZQSD, saut (espace), touches lues depuis une table de bindings (pour la redéfinition future)
@@ -172,6 +190,7 @@ SlayZombie/
 ✅ **Livrable** : se déplacer, sprinter et sauter dans l'arène sans traverser les murs.
 
 ### Phase 3 — Armes & munitions
+
 - [x] `config/weapons.json` : stats des 4 armes, type de munition et réserve maximale (`maxReserve`)
 - [x] `Inventory.js` : réserves par type (balles, cartouches, roquettes) plafonnées, contenu des chargeurs
 - [x] `Weapons.js` : tir hitscan via raycast (pistolet, fusil d'assaut), dispersion multi-plombs (pompe), projectile + dégâts de zone (roquette)
@@ -184,6 +203,7 @@ SlayZombie/
 ✅ **Livrable** : tirer sur des cibles statiques avec les 4 armes, avec dispersion et recul perceptibles (déblocage forcé en debug).
 
 ### Phase 4 — Ennemis
+
 - [x] `config/enemies.json` : stats normal / cracheur / élite / boss (le cracheur : portée, distance préférée, cadence, vitesse et dégâts du projectile)
 - [x] `Enemies.js` : sprites billboard (`THREE.Sprite`), animations par spritesheet (marche, attaque, mort)
 - [x] `Enemies.js` : IA (poursuite du joueur, attaque au contact), hitbox corps + tête (headshot)
@@ -195,6 +215,7 @@ SlayZombie/
 ✅ **Livrable** : combattre des zombies et pouvoir mourir.
 
 ### Phase 5 — Boucle de jeu : vagues, drops, score
+
 - [x] `config/waves.json` : nombre de mobs, scaling des stats, part d'élites, boss toutes les 10 vagues, vague d'apparition et proportion des cracheurs, `maxActiveEnemies`, `unlockEveryNWaves` (10) et ordre de déblocage des armes
 - [x] `WaveManager.js` : spawn des vagues infinies avec file d'attente au-delà de `maxActiveEnemies`, pause entre deux vagues
 - [x] `WaveManager.js` + `Weapons.js` : déblocage d'une arme toutes les 10 vagues (notification, son, munitions de départ de l'arme)
@@ -206,6 +227,7 @@ SlayZombie/
 ✅ **Livrable** : partie complète jouable du début au game over.
 
 ### Phase 6 — Interface
+
 - [x] `UIManager.js` : HUD (vie, armure, endurance, munitions chargeur/réserve, icône d'arme, vague, score, notification de déblocage d'arme)
 - [x] HUD des boosts actifs : icônes + temps restant
 - [x] Indicateurs sur le viseur : tir, hitmarker, headshot, dégâts reçus, rechargement, ramassage, changement d'arme
@@ -220,6 +242,7 @@ SlayZombie/
 ✅ **Livrable** : interface complète, réactive et configurable sans texte en dur.
 
 ### Phase 7 — FX & audio
+
 - [x] `FxManager.js` : flash de bouche, impacts, explosions, mort des mobs, effets de ramassage, flash écran sur dégâts, teinte d'écran pendant les boosts, projectile et impact du cracheur (flashs atténués si l'option d'accessibilité est active)
 - [x] `AudioManager.js` : tirs, mobs dont cracheurs (spatialisés en 3D), ramassages, déblocage d'arme, activation/fin des boosts, ambiance post-apo
 - [x] Sous-titres sonores associés aux sons principaux (si l'option est active)
@@ -228,6 +251,7 @@ SlayZombie/
 ✅ **Livrable** : ambiance audio et retours visuels complets et immersifs avec prise en charge de l'accessibilité.
 
 ### Phase 8 — Assets finaux (pixel art)
+
 - [ ] Définir et documenter la palette unique de couleurs et les résolutions par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64)
 - [ ] Sprites des mobs (normal, cracheur, élite, boss) avec animations
 - [ ] Sprites des armes en vue FPS, icônes HUD, items et boosts au sol
@@ -235,14 +259,16 @@ SlayZombie/
 - [ ] Remplacement des placeholders + sources dans `SOURCE.md` (nom, auteur, URL, licence CC0/CC-BY uniquement)
 
 ### Phase 9 — Packaging, déploiement & équilibrage
+
 - [ ] `electron-main.js` : fenêtre, plein écran, bouton Quitter fonctionnel
 - [ ] `npm run electron:build` : génération de l'exécutable Windows
 - [ ] Test de l'image Docker (`docker build` / `docker run`)
 - [ ] Équilibrage via les JSON (armes, mobs, vagues, boosts, déblocage d'armes toutes les 10 vagues, dispersion et recul des armes)
 - [ ] Validation de l'objectif de performance : 60 FPS avec 50 mobs actifs (web et Electron)
 - [ ] Vérification finale des licences dans `SOURCE.md` et de la complétude des traductions `fr.json` / `en.json`
-- [ ] Mettre a jour le README.md. Clarifier l'usage de l'ia pour coder. Detailler plus la configuration. Fonctionement du jeu
+- [ ] Mettre a jour le README.md. Clarifier l'usage de l'ia pour coder. Detailler plus la configuration. Fonctionement du jeu; Mettre lien vers les autres readme.md . rajouter la structure de dossier de project.md
 
 ### Phase 10 — Évolutions futures
+
 - [ ] Nouvelles maps (arènes avec obstacles)
 - [ ] Écran de sélection de map avant de lancer une partie

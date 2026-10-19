@@ -6,7 +6,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 ## Sprites
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
-|-----|--------|-----|---------|----------------|
+| ----- | -------- | ----- | --------- | ---------------- |
 | Spritesheets zombies (Standard, Runner, Cracheur, Goliath) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
 | Icônes des armes (Pistolet, Pompe, Fusil d'assaut, Lance-roquettes) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
 | Items & Drops (Soins, Armures, Munitions, Boosts) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
@@ -15,7 +15,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 ## Sons
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
-|-----|--------|-----|---------|----------------|
+| ----- | -------- | ----- | --------- | ---------------- |
 | Tirs d'armes (pistolet, pompe, fusil, roquette) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs & Filtres Bruit) |
 | Rechargement & percussion vide | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Synthèse soustractive) |
 | Explosions & débris | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Sub-bass sweep & Filtre résonant) |
@@ -30,7 +30,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 ## Textures
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
-|-----|--------|-----|---------|----------------|
+| ----- | -------- | ----- | --------- | ---------------- |
 | Murs de briques rétro ('wall') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Bruit & dégradés procéduraux 64x64) |
 | Caisses en bois barricadées ('crate') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Motif géométrique & lattes) |
 | Murs en béton fissuré ('concrete') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Bruit de surface & aspérités) |
@@ -39,5 +39,11 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 ## Polices
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
-|-----|--------|-----|---------|----------------|
-| Pixelify Sans | Stefie Justprince | https://fonts.google.com/specimen/Pixelify+Sans | SIL Open Font License 1.1 | Non |
+| ----- | -------- | ----- | --------- | ---------------- |
+| Pixelify Sans | Stefie Justprince | [https://fonts.google.com/specimen/Pixelify+Sans](https://fonts.google.com/specimen/Pixelify+Sans) | SIL Open Font License 1.1 | Non |
+
+## Icône de l'application & Favicon
+
+| Nom | Auteur | URL | Licence | Généré (outil) |
+| ----- | -------- | ----- | --------- | ---------------- |
+| Pixelated (icon.svg) | SVG Repo | [https://www.svgrepo.com/svg/82188/pixelated](https://www.svgrepo.com/svg/82188/pixelated) | CC0 (Domaine Public) | Non (Vectoriel SVG converti en ICO multi-résolution & PNG) |
