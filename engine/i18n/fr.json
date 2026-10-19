@@ -6,8 +6,32 @@
     "quit": "Quitter",
     "bestScore": "Meilleur score : {score}",
     "resetBestScore": "Réinitialiser le record",
-    "hint": "Déplacement : Z Q S D · Tir : clic gauche · Pause : Échap",
-    "sources": "Sources & Licences"
+    "sources": "Sources & Licences",
+    "controls": {
+      "move": "Déplacement",
+      "jump": "Saut",
+      "sprint": "Sprint",
+      "fire": "Tir",
+      "aim": "Viser",
+      "reload": "Recharger",
+      "switchWeapon": "Armes",
+      "wheel": "Molette / 1-4",
+      "pause": "Pause"
+    }
+  },
+  "keys": {
+    "space": "Espace",
+    "shift": "Maj",
+    "ctrl": "Ctrl",
+    "alt": "Alt",
+    "mouseLeft": "Clic G",
+    "mouseMiddle": "Clic M",
+    "mouseRight": "Clic D",
+    "escape": "Échap",
+    "enter": "Entrée",
+    "backspace": "Retour",
+    "tab": "Tab",
+    "capsLock": "Verr.Maj"
   },
   "sources": {
     "title": "SOURCES & LICENCES",
@@ -19,6 +43,8 @@
     "resetScoreText": "Voulez-vous vraiment réinitialiser votre meilleur score à 0 ? Cette action est irréversible.",
     "resetSettingsTitle": "RÉINITIALISER LES PARAMÈTRES",
     "resetSettingsText": "Voulez-vous vraiment restaurer tous les paramètres par défaut (commandes, audio, affichage, accessibilité) ?",
+    "debugConfirmTitle": "ACTIVER LE MODE DEBUG",
+    "debugConfirmText": "Voulez-vous vraiment activer les outils et l'affichage de debug ? L'utilisation des outils de test désactive l'enregistrement des records de score.",
     "confirm": "Confirmer",
     "cancel": "Annuler"
   },
@@ -129,6 +155,7 @@
     }
   },
   "weapons": {
+    "rusty_pistol": "Pétoire rouillée",
     "pistol": "Pistolet",
     "shotgun": "Fusil à pompe",
     "rifle": "Fusil d'assaut",
@@ -142,6 +169,7 @@
     "intermission": "Prochaine vague ({wave}) dans {sec}s"
   },
   "subtitles": {
+    "rusty_pistol": "Tir de pétoire rouillée",
     "pistol": "Tir de pistolet",
     "shotgun": "Tir de fusil à pompe",
     "rifle": "Tir de fusil d'assaut",

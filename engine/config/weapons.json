@@ -13,6 +13,28 @@
     "moveSpeedThreshold": 0.5
   },
   "weapons": {
+    "rusty_pistol": {
+      "ammoType": "bullets",
+      "infiniteAmmo": true,
+      "startUnlocked": true,
+      "unlockAmmo": 0,
+      "damage": 10,
+      "pellets": 1,
+      "fireRate": 2.2,
+      "automatic": false,
+      "reloadTime": 1.2,
+      "magazineSize": 6,
+      "range": 18,
+      "baseSpread": 2.0,
+      "spreadPerShot": 1.0,
+      "maxSpread": 5.0,
+      "spreadRecovery": 5,
+      "recoilPitch": 1.4,
+      "recoilYaw": 0.5,
+      "recoilRecovery": 8,
+      "aimZoom": 1.15,
+      "spriteColor": "#795548"
+    },
     "pistol": {
       "ammoType": "bullets",
       "startUnlocked": true,

@@ -32,6 +32,13 @@ function makeWeaponTexture(id, color) {
   const dark = '#1c1a18';
   const hand = '#c09070';
   switch (id) {
+    case 'rusty_pistol':
+      rect(28, 26, 8, 16, '#3e2723');
+      rect(30, 24, 4, 16, '#8d6e63');
+      rect(28, 40, 8, 12, '#4e342e');
+      rect(26, 48, 12, 16, '#5d4037');
+      rect(26, 56, 12, 8, hand);
+      break;
     case 'pistol':
       rect(26, 22, 12, 22, dark);
       rect(28, 24, 8, 18, color);
@@ -154,6 +161,23 @@ export class Weapons extends Emitter {
       if (action === 'giveAmmo') this.debugGiveAll();
     });
     window.addEventListener('wheel', (e) => this._onWheel(e), { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (this.game.state !== GameState.PLAYING) return;
+      // Sélection directe des armes (compatible AZERTY &, é, ", ', ( et QWERTY 1 à 5)
+      const digitMap = {
+        Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4,
+        Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4,
+        '&': 0, 'é': 1, '"': 2, '\'': 3, '(': 4,
+        '1': 0, '2': 1, '3': 2, '4': 3, '5': 4,
+      };
+      const idx = digitMap[e.code] ?? (e.key ? digitMap[e.key] : undefined);
+      if (idx !== undefined && idx < WEAPON_IDS.length) {
+        const targetId = WEAPON_IDS[idx];
+        if (this.unlocked.has(targetId) && targetId !== this.currentId) {
+          this.select(targetId);
+        }
+      }
+    });
 
     this.reset();
   }
@@ -197,7 +221,7 @@ export class Weapons extends Emitter {
       if (this.config.weapons[id].startUnlocked) this.unlock(id);
     }
     if (this.unlocked.size === 0) this.unlock(WEAPON_IDS[0]);
-    this.currentId = this.unlockedIds[0];
+    this.currentId = this.unlocked.has('pistol') ? 'pistol' : this.unlockedIds[0];
     this._displayId = this.currentId;
     this._heat = 0;
     this._cooldown = 0;

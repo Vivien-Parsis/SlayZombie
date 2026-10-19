@@ -29,8 +29,8 @@ Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un
 - sprit mob : doit etre generer ou trouver sur des sources libres de droit. Indique les sources dans SOURCE.md (style : pixel art)
 - Pouvoir jouer au clavier (ZQSD pour se déplacer, clic gauche pour tirer, clic droit pour viser, molette pour changer d'arme, espace pour sauter, Maj pour sprinter, Échap pour la pause). Possibilité de pouvoir redefinir les touches dans les menus
 - menue : jouer, paramètre, quitter
-- systeme d'arme : Pistolet, fusil à pompe, fusil d'assaut, lance-roquettes. Chaque arme a ses propres stats (dégats, cadence de tir, vitesse de rechargement, vitesse de tir, taille de chargeur, nombre de balles par chargeur ...) et chacun a son propre type de munitions (pistolet a balles, fusil à pompe a cartouches, fusil d'assaut a balles, lance-roquettes a roquettes). Il faudra penser à gerer les munitions des différentes armes. Les munitions sont limitées : réserve maximale par type de munition (`maxReserve` dans `weapons.json`)
-- armes de départ et déblocage : le joueur commence uniquement avec le pistolet. Une nouvelle arme se débloque toutes les X vagues (X = 10 par défaut, modifiable via `unlockEveryNWaves` dans `waves.json`). Ordre par défaut : fusil à pompe (vague 10), fusil d'assaut (vague 20), lance-roquettes (vague 30). Notification à l'écran + son au déblocage, l'arme est donnée avec un peu de munitions. Les armes verrouillées ne sont pas sélectionnables à la molette et leurs munitions ne drop pas. Les déblocages sont réinitialisés à chaque nouvelle partie
+- systeme d'arme : Pétoire rouillée (arme de secours à munitions infinies), Pistolet, fusil à pompe, fusil d'assaut, lance-roquettes. Chaque arme a ses propres stats (dégats, cadence de tir, vitesse de rechargement, vitesse de tir, taille de chargeur, nombre de balles par chargeur ...) et son propre type de munitions (sauf la pétoire rouillée qui a des munitions infinies). Les munitions des armes lourdes sont limitées : réserve maximale par type de munition (`maxReserve` dans `weapons.json`)
+- armes de départ et déblocage : le joueur commence avec la pétoire rouillée (secours infini) et le pistolet. Une nouvelle arme se débloque toutes les X vagues (X = 10 par défaut, modifiable via `unlockEveryNWaves` dans `waves.json`). Ordre par défaut : fusil à pompe (vague 10), fusil d'assaut (vague 20), lance-roquettes (vague 30). Notification à l'écran + son au déblocage, l'arme est donnée avec un peu de munitions. Les armes verrouillées ne sont pas sélectionnables à la molette et leurs munitions ne drop pas. Les déblocages sont réinitialisés à chaque nouvelle partie
 - sprint : touche Maj (redéfinissable), vitesse x1.5 (configurable dans `player.json`) consommant une jauge d'endurance qui se régénère au repos. Pas de sprint en visant ni lorsque l'endurance est vide. Barre d'endurance dans le HUD
 - précision et recul : chaque arme a sa dispersion (cône de tir) et son recul, configurables dans `weapons.json` (`baseSpread`, `spreadPerShot`, `maxSpread`, `spreadRecovery`, `recoilPitch`, `recoilYaw`, `recoilRecovery`)
   - la dispersion augmente à chaque tir (rafale) et se résorbe progressivement quand on arrête de tirer
@@ -49,7 +49,7 @@ Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un
 - ambiance : post apo
 - pouvoir modifier facilement les stats de config (json) des vagues, mobs, armes, items, ... (tout en fait)
 - map: pour l'instant une seule map. future : pouvoir choisir la map avant de lancer une partie. Type arène, mais avec des obstacles
-- fx : explosions, tirs de roquettes, tirs de pompes, tirs de fusil d'assaut, tirs de pistolet, mort des mobs, ramassage de munitions, ramassage d'armure, ramassage de soin, 
+- fx : explosions, tirs de roquettes, tirs de pompes, tirs de fusil d'assaut, tirs de pistolet, mort des mobs, ramassage de munitions, ramassage d'armure, ramassage de soin
 - indicateur sur le viseur : tir, headshot, touché par un mob, rechargement, recup de drop, weapon swap
 - boosts temporaires : bonus lâchés aléatoirement par les mobs, actifs pendant une durée limitée (valeurs par défaut, toutes modifiables dans `boosts.json`) : vitesse +10%, +25% dégats, munitions infinies (pendant un temps), invincibilité (pendant un temps), regen vie (pendant un temps)
 - règles des boosts :
@@ -271,4 +271,6 @@ SlayZombie/
 ### Phase 10 — Évolutions futures
 
 - [ ] Nouvelles maps (arènes avec obstacles)
+- [ ] Editeur de maps
 - [ ] Écran de sélection de map avant de lancer une partie
+- [ ] Notion de roguelike : (item) buff perma a choix a tout les boss

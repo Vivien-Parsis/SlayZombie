@@ -191,6 +191,41 @@ export class AudioManager {
     const now = this.ctx.currentTime;
 
     switch (id) {
+      case 'rusty_pistol': {
+        this._notifySubtitle('rusty_pistol', '[Tir de pistolet rouillé]');
+        // 1. Détonation plus sèche et légère
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(45, now + 0.06);
+        gain.gain.setValueAtTime(0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.08);
+
+        // 2. Claquement sec métallique usé
+        if (this._noiseBuffer) {
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this._noiseBuffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1800, now);
+          filter.Q.value = 2.4;
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.45, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(this.masterGain);
+          noise.start(now);
+          noise.stop(now + 0.09);
+        }
+        break;
+      }
+
       case 'pistol': {
         this._notifySubtitle('pistol', '[Tir de pistolet]');
         // 1. Kick punch

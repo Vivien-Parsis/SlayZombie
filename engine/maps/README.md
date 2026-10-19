@@ -5,6 +5,7 @@ Ce dossier contient les fichiers de configuration JSON définissant les arènes 
 ---
 
 ## 📁 Fichiers disponibles
+
 - `arena1.json` : Carte officielle par défaut.
 - `template.json` : Modèle complet commenté prêt à être dupliqué.
 
@@ -13,6 +14,7 @@ Ce dossier contient les fichiers de configuration JSON définissant les arènes 
 ## 🚀 Comment créer une nouvelle carte en 3 étapes
 
 ### 1. Dupliquer le template
+
 Copiez `template.json` sous le nom de votre choix (ex: `arena2.json`, `bunker.json`, `courtyard.json`) :
 
 ```bash
@@ -20,10 +22,13 @@ cp engine/maps/template.json engine/maps/arena2.json
 ```
 
 ### 2. Personnaliser le fichier JSON
+
 Ouvrez votre nouveau fichier et modifiez le nom, la grille ASCII, les obstacles et les lumières selon vos envies (détails ci-dessous).
 
 ### 3. Utiliser la carte dans le jeu
+
 Dans `engine/src/main.js`, remplacez ou sélectionnez votre carte :
+
 ```javascript
 const map = new GameMap(maps.arena2, 'engine/maps/arena2.json');
 ```
@@ -46,8 +51,9 @@ const map = new GameMap(maps.arena2, 'engine/maps/arena2.json');
 ```
 
 ### 1. Paramètres généraux
+
 | Propriété | Type | Description |
-|---|---|---|
+| --- | --- | --- |
 | `name` | `string` | Nom de la carte. |
 | `cellSize` | `number` | Largeur et profondeur de chaque case en mètres (généralement `2`). |
 | `wallHeight` | `number` | Hauteur en mètres des murs extérieurs `#` (ex: `4`). |
@@ -56,10 +62,11 @@ const map = new GameMap(maps.arena2, 'engine/maps/arena2.json');
 ---
 
 ### 2. La Grille ASCII (`grid`)
+
 La carte est dessinée ligne par ligne sous forme d'une matrice de caractères de même longueur :
 
 | Caractère | Signification | Comportement en jeu |
-|---|---|---|
+| --- | --- | --- |
 | `#` | **Mur plein** | Infranchissable, hauteur égale à `wallHeight`, bloque les déplacements, les tirs et la vue. |
 | `.` | **Sol libre** | Espace praticable au sol par le joueur et les monstres. |
 | `P` | **Départ Joueur** | Position de spawn initiale du joueur. **(Obligatoire, 1 seul par carte)**. |
@@ -71,6 +78,7 @@ La carte est dessinée ligne par ligne sous forme d'une matrice de caractères d
 ---
 
 ### 3. Obstacles personnalisés (`obstacles`)
+
 Permet d'associer n'importe quel caractère de la grille à une hauteur et une texture 3D spécifique :
 
 ```json
@@ -93,6 +101,7 @@ Permet d'associer n'importe quel caractère de la grille à une hauteur et une t
 ---
 
 ### 4. Ambiance visuelle (`theme`)
+
 Définit l'éclairage ambiant et le brouillard volumétrique :
 
 ```json
@@ -104,6 +113,7 @@ Définit l'éclairage ambiant et le brouillard volumétrique :
   "ambientColor": "#a89880",
   "ambientIntensity": 1.1
 }
+
 ```
 - `fogNear` : Distance en mètres où le brouillard commence à apparaître.
 - `fogFar` : Distance où la visibilité devient nulle (masque le fond).
@@ -112,6 +122,7 @@ Définit l'éclairage ambiant et le brouillard volumétrique :
 ---
 
 ### 5. Lumières 3D ponctuelles (`lights`)
+
 Sources lumineuses dynamiques créant des atmosphères tamisées ou des zones chaudes :
 
 ```json
@@ -126,6 +137,7 @@ Sources lumineuses dynamiques créant des atmosphères tamisées ou des zones ch
   }
 ]
 ```
+
 - `x`, `z` : Position en coordonnées mondes dans la grille (en mètres : $colonne \times cellSize$).
 - `y` : Hauteur de la source lumineuse par rapport au sol (ex: `3` m).
 - `color` : Couleur hexadécimale de la torche / lampe.

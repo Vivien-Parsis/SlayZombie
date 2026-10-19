@@ -185,12 +185,16 @@ export class Player extends Emitter {
     this.game.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  /** `true` si la touche associée à l'action est enfoncée (bindings utilisateur + support natif AZERTY / QWERTY / Flèches). */
+  /** `true` si la touche associée à l'action est enfoncée (bindings utilisateur prioritaires). */
   isDown(action) {
     const bound = this.game.settings.bindings?.[action];
-    if (bound && this._keys.has(bound)) return true;
+    if (bound) {
+      if (this._keys.has(bound)) return true;
+      if (bound.startsWith('Key') && this._keys.has(bound.slice(3).toLowerCase())) return true;
+      return false;
+    }
 
-    // Prise en charge native AZERTY (ZQSD), QWERTY (WASD) et touches directionnelles
+    // Uniquement en repli de sécurité si la table de bindings est absente :
     switch (action) {
       case 'forward':
         return (

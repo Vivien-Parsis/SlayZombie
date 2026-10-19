@@ -240,7 +240,7 @@ export const PLAYER_SCHEMA = {
   },
 };
 
-export const WEAPON_IDS = ['pistol', 'shotgun', 'rifle', 'launcher'];
+export const WEAPON_IDS = ['rusty_pistol', 'pistol', 'shotgun', 'rifle', 'launcher'];
 export const AMMO_TYPES = ['bullets', 'shells', 'rockets'];
 
 /** Schéma d'une arme de `config/weapons.json` (angles en degrés, temps en secondes). */
@@ -248,6 +248,7 @@ const weaponSchema = (extra = {}) => ({
   type: 'object',
   fields: {
     ammoType: { type: 'string', enum: AMMO_TYPES },
+    infiniteAmmo: bool(false),
     startUnlocked: bool(false),
     unlockAmmo: num(0, 1000, 0, { integer: true }),
     damage: num(0, 10000),

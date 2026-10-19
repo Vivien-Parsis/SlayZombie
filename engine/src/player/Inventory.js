@@ -59,20 +59,26 @@ export class Inventory {
     return true;
   }
 
-  /** `true` si un rechargement est possible (chargeur incomplet et réserve non vide). */
-  canReload(weaponId) {
-    const w = this.config.weapons[weaponId];
-    return this._magazine[weaponId] < w.magazineSize && (this.infinite || this._reserve[w.ammoType] > 0);
+  /** `true` si le joueur ou l'arme dispose de munitions infinies. */
+  isInfinite(weaponId) {
+    return this.infinite || Boolean(this.config.weapons[weaponId]?.infiniteAmmo);
   }
 
-  /** Transfère les munitions de la réserve vers le chargeur. @returns {number} munitions chargées */
+  /** `true` si un rechargement est possible (chargeur incomplet et réserve non vide ou munitions infinies). */
+  canReload(weaponId) {
+    const w = this.config.weapons[weaponId];
+    return this._magazine[weaponId] < w.magazineSize && (this.isInfinite(weaponId) || this._reserve[w.ammoType] > 0);
+  }
+
+  /** Transfère les munitions de la réserve vers le chargeur (gratuit si munitions infinies). */
   reload(weaponId) {
     const w = this.config.weapons[weaponId];
+    const isInf = this.isInfinite(weaponId);
     const missing = w.magazineSize - this._magazine[weaponId];
-    const moved = this.infinite ? missing : Math.min(missing, this._reserve[w.ammoType]);
+    const moved = isInf ? missing : Math.min(missing, this._reserve[w.ammoType]);
     if (moved <= 0) return 0;
     this._magazine[weaponId] += moved;
-    if (!this.infinite) this._reserve[w.ammoType] -= moved;
+    if (!isInf) this._reserve[w.ammoType] -= moved;
     return moved;
   }
 }

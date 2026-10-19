@@ -36,7 +36,7 @@ function bootstrap() {
     const i18n = new I18n(dictionaries, { language: save.settings.language });
 
     const game = new Game({ canvas: document.getElementById('game-canvas'), save });
-    const debug = new DebugOverlay(game, i18n);
+    const debug = new DebugOverlay(game, i18n, ui);
 
     const map = new GameMap(maps.arena1, 'engine/maps/arena1.json');
     map.addToScene(game.scene);
@@ -177,8 +177,13 @@ function bootstrap() {
 
     // ───────────────────────────── Console Dev & Commandes Utiles ─────────────────────────────
     // Permet d'ouvrir le menu debug via console : `debug()` ou `toggleDebug()`
-    const debugHelper = (force) => debug.toggle(force);
-    debugHelper.toggle = (force) => debug.toggle(force);
+    const debugHelper = (force) => {
+      if (force === false || (force === undefined && debug.visible)) {
+        return debug.toggle(false);
+      }
+      return debug.requestToggle();
+    };
+    debugHelper.toggle = (force) => debugHelper(force);
     debugHelper.invincible = () => debug.runTool('invincible');
     debugHelper.nextWave = () => debug.runTool('nextWave');
     debugHelper.giveAmmo = () => debug.runTool('giveAmmo');

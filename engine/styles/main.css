@@ -150,6 +150,63 @@ body {
   color: var(--color-text-dim);
 }
 
+.menu-controls-guide {
+  margin-top: 1.4rem;
+  padding: 0.8rem 1rem;
+  background: rgba(18, 14, 12, 0.85);
+  border: 1px solid rgba(80, 50, 40, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--color-text-dim);
+  backdrop-filter: blur(4px);
+}
+
+.menu-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+}
+
+.menu-control-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.menu-control-label {
+  color: #c4b5a5;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+}
+
+.menu-control-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.menu-kbd {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #fff;
+  background: #2a201c;
+  border: 1px solid #5a4035;
+  border-bottom: 2px solid #3d2a22;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
 .buttons {
   display: flex;
   flex-direction: column;

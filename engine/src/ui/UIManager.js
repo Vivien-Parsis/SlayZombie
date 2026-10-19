@@ -36,6 +36,13 @@ function renderWeaponIcon(canvas, weaponId) {
   const hand = '#c09070';
 
   switch (weaponId) {
+    case 'rusty_pistol':
+      rect(18, 14, 14, 5, dark);
+      rect(20, 15, 10, 3, '#8d6e63');
+      rect(18, 19, 5, 10, dark);
+      rect(19, 20, 3, 8, '#5d4037');
+      rect(24, 18, 3, 3, hand);
+      break;
     case 'pistol':
       rect(18, 12, 18, 6, dark);
       rect(20, 13, 14, 4, steel);
@@ -111,6 +118,22 @@ export class UIManager {
     this._weaponSwapTimer = 0;
     this._weaponSwapName = '';
     this._bannerTimer = 0;
+
+    // Détection de disposition de clavier (AZERTY / QWERTY dynamique)
+    this._layoutMap = null;
+    this._keyLabelOverrides = {};
+    this._initKeyboardLayout();
+  }
+
+  _initKeyboardLayout() {
+    if (typeof navigator !== 'undefined' && navigator.keyboard?.getLayoutMap) {
+      navigator.keyboard.getLayoutMap().then((map) => {
+        this._layoutMap = map;
+        if (this.screen === 'settings' || this.screen === 'menu') {
+          this.show(this.screen);
+        }
+      }).catch(() => {});
+    }
   }
 
   /**
@@ -456,7 +479,7 @@ export class UIManager {
     if (staBar) staBar.style.width = `${staPct}%`;
 
     // Munitions
-    const isInfinite = weapons.inventory.infinite;
+    const isInfinite = weapons.inventory.isInfinite(weapons.currentId);
     const magVal = document.getElementById('hud-ammo-mag');
     const resVal = document.getElementById('hud-ammo-res');
     const sep = document.getElementById('hud-ammo-separator');
@@ -465,7 +488,7 @@ export class UIManager {
     if (isInfinite) {
       if (magVal) magVal.textContent = weapons.inventory.magazine(weapons.currentId);
       if (resVal) resVal.style.display = 'none';
-      if (sep) sep.style.display = 'none';
+      if (sep) sep.style.display = 'inline';
       if (inf) inf.style.display = 'inline-block';
     } else {
       if (magVal) magVal.textContent = weapons.inventory.magazine(weapons.currentId);
@@ -692,7 +715,7 @@ export class UIManager {
           type: 'button',
           onclick: () => this._confirmResetBestScore(),
         }, i18n.t('menu.resetBestScore'))),
-      h('p', { class: 'hint' }, i18n.t('menu.hint')),
+      this._buildMenuControlsGuide(),
       h('div', { class: 'menu-sources-bar' },
         h('button', {
           class: 'btn-sources-discreet',
@@ -700,6 +723,48 @@ export class UIManager {
           id: 'btn-menu-sources',
           onclick: () => this._showSourcesModal(),
         }, i18n ? i18n.t('menu.sources') : 'Sources & Licences')
+      )
+    );
+  }
+
+  /**
+   * Construit un bandeau de commandes dynamique et complet dans le menu principal,
+   * reflétantfidèlement les touches réelles configurées par le joueur.
+   */
+  _buildMenuControlsGuide() {
+    const { i18n, game } = this;
+    const b = game?.settings?.bindings ?? {};
+
+    const fwd = this._formatKeyName(b.forward ?? 'KeyW');
+    const left = this._formatKeyName(b.left ?? 'KeyA');
+    const bwd = this._formatKeyName(b.backward ?? 'KeyS');
+    const right = this._formatKeyName(b.right ?? 'KeyD');
+
+    const jump = this._formatKeyName(b.jump ?? 'Space');
+    const sprint = this._formatKeyName(b.sprint ?? 'ShiftLeft');
+    const fire = this._formatKeyName(b.fire ?? 'Mouse0');
+    const aim = this._formatKeyName(b.aim ?? 'Mouse2');
+    const reload = this._formatKeyName(b.reload ?? 'KeyR');
+    const pause = this._formatKeyName(b.pause ?? 'Escape');
+
+    const kbd = (key) => h('kbd', { class: 'menu-kbd' }, key);
+    const item = (labelKey, ...kbds) => h('span', { class: 'menu-control-item' },
+      h('span', { class: 'menu-control-label' }, i18n ? i18n.t(labelKey) : labelKey),
+      h('span', { class: 'menu-control-keys' }, ...kbds)
+    );
+
+    return h('div', { class: 'menu-controls-guide', 'aria-label': 'Commandes du jeu' },
+      h('div', { class: 'menu-controls-row' },
+        item('menu.controls.move', kbd(fwd), kbd(left), kbd(bwd), kbd(right)),
+        item('menu.controls.jump', kbd(jump)),
+        item('menu.controls.sprint', kbd(sprint))
+      ),
+      h('div', { class: 'menu-controls-row' },
+        item('menu.controls.fire', kbd(fire)),
+        item('menu.controls.aim', kbd(aim)),
+        item('menu.controls.reload', kbd(reload)),
+        item('menu.controls.switchWeapon', kbd(i18n ? i18n.t('menu.controls.wheel') : 'Molette / 1-4')),
+        item('menu.controls.pause', kbd(pause))
       )
     );
   }
@@ -939,6 +1004,9 @@ export class UIManager {
     const onKey = (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (e.key && e.key.length === 1) {
+        this._keyLabelOverrides[e.code] = e.key.toUpperCase();
+      }
       finish(e.code);
     };
 
@@ -956,15 +1024,56 @@ export class UIManager {
 
   _formatKeyName(code) {
     if (!code) return '—';
+    const i18n = this.i18n;
+
+    // Touches spéciales et boutons de souris localisés
+    if (code === 'Space') return i18n?.t('keys.space') ?? 'ESPACE';
+    if (code === 'ShiftLeft' || code === 'ShiftRight') return i18n?.t('keys.shift') ?? 'MAJ';
+    if (code === 'ControlLeft' || code === 'ControlRight') return i18n?.t('keys.ctrl') ?? 'CTRL';
+    if (code === 'AltLeft' || code === 'AltRight') return i18n?.t('keys.alt') ?? 'ALT';
+    if (code === 'Escape') return i18n?.t('keys.escape') ?? 'ÉCHAP';
+    if (code === 'Enter') return i18n?.t('keys.enter') ?? 'ENTRÉE';
+    if (code === 'Backspace') return i18n?.t('keys.backspace') ?? 'RETOUR';
+    if (code === 'Tab') return i18n?.t('keys.tab') ?? 'TAB';
+    if (code === 'CapsLock') return i18n?.t('keys.capsLock') ?? 'VERR.MAJ';
+    if (code === 'Mouse0') return i18n?.t('keys.mouseLeft') ?? 'CLIC G';
+    if (code === 'Mouse1') return i18n?.t('keys.mouseMiddle') ?? 'CLIC M';
+    if (code === 'Mouse2') return i18n?.t('keys.mouseRight') ?? 'CLIC D';
+    if (code === 'ArrowUp') return '↑';
+    if (code === 'ArrowDown') return '↓';
+    if (code === 'ArrowLeft') return '←';
+    if (code === 'ArrowRight') return '→';
+
+    // Remplacement explicite saisi récemment par l'utilisateur
+    if (this._keyLabelOverrides?.[code]) {
+      return this._keyLabelOverrides[code];
+    }
+
+    // Si le navigateur fournit la map du clavier physique exact de l'utilisateur
+    if (this._layoutMap?.has(code)) {
+      const char = this._layoutMap.get(code);
+      if (char) return char.toUpperCase();
+    }
+
+    // Repli AZERTY si la langue choisie est le français ou si l'OS est FR
+    const isFrench = (this.i18n?.current === 'fr') ||
+      (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('fr'));
+    if (isFrench) {
+      const azertyMap = {
+        KeyW: 'Z',
+        KeyA: 'Q',
+        KeyQ: 'A',
+        KeyZ: 'W',
+        KeyM: ',',
+        Semicolon: 'M',
+        Comma: ';',
+        Period: ':',
+      };
+      if (azertyMap[code]) return azertyMap[code];
+    }
+
     if (code.startsWith('Key')) return code.slice(3);
     if (code.startsWith('Digit')) return code.slice(5);
-    if (code === 'Space') return 'ESPACE';
-    if (code === 'ShiftLeft' || code === 'ShiftRight') return 'MAJ';
-    if (code === 'ControlLeft' || code === 'ControlRight') return 'CTRL';
-    if (code === 'Mouse0') return 'CLIC G';
-    if (code === 'Mouse1') return 'CLIC M';
-    if (code === 'Mouse2') return 'CLIC D';
-    if (code === 'Escape') return 'ÉCHAP';
     return code;
   }
 
@@ -1023,6 +1132,77 @@ export class UIManager {
         }, i18n.t('dialog.cancel'))
       )
     );
+    modalOverlay.append(modalBox);
+    this.container.append(modalOverlay);
+    modalBox.querySelector('.btn-cancel')?.focus();
+  }
+
+  /**
+   * Boîte de confirmation modale demandée avant d'activer le mode debug.
+   */
+  confirmDebugMode(onConfirm) {
+    if (this._debugModalOpen) return;
+    this._debugModalOpen = true;
+
+    const { i18n, game } = this;
+    const wasPlaying = game?.state === GameState.PLAYING;
+    if (wasPlaying) {
+      try {
+        document.exitPointerLock?.();
+      } catch {}
+      game.pause();
+    }
+
+    const modalOverlay = h('div', { class: 'modal-overlay', id: 'modal-debug-confirm' });
+
+    const close = () => {
+      this._debugModalOpen = false;
+      modalOverlay.remove();
+      window.removeEventListener('keydown', onKeyModal, true);
+    };
+
+    const modalBox = h('div', { class: 'modal-box', role: 'dialog', 'aria-modal': 'true' },
+      h('h2', { class: 'modal-title' }, i18n.t('dialog.debugConfirmTitle')),
+      h('p', { class: 'modal-text' }, i18n.t('dialog.debugConfirmText')),
+      h('div', { class: 'modal-actions' },
+        h('button', {
+          class: 'btn-danger-confirm',
+          type: 'button',
+          id: 'btn-confirm-debug',
+          onclick: () => {
+            close();
+            onConfirm?.();
+            if (wasPlaying) {
+              game.resume();
+            }
+          },
+        }, i18n.t('dialog.confirm')),
+        h('button', {
+          class: 'btn-cancel',
+          type: 'button',
+          id: 'btn-cancel-debug',
+          onclick: () => {
+            close();
+            if (wasPlaying) {
+              game.resume();
+            }
+          },
+        }, i18n.t('dialog.cancel'))
+      )
+    );
+
+    const onKeyModal = (e) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        if (wasPlaying) {
+          game.resume();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyModal, true);
+
     modalOverlay.append(modalBox);
     this.container.append(modalOverlay);
     modalBox.querySelector('.btn-cancel')?.focus();

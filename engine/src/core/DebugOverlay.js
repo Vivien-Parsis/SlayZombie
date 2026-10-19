@@ -25,10 +25,12 @@ export class DebugOverlay {
   /**
    * @param {import('./Game.js').Game} game
    * @param {import('./I18n.js').I18n} i18n
+   * @param {import('../ui/UIManager.js').UIManager} [ui]
    */
-  constructor(game, i18n) {
+  constructor(game, i18n, ui = null) {
     this.game = game;
     this.i18n = i18n;
+    this.ui = ui;
     this.visible = false;
     this._hitboxSources = new Set();
     this._weapons = null;
@@ -68,6 +70,26 @@ export class DebugOverlay {
   /** Connecte le gestionnaire d'armes pour afficher les munitions en debug. */
   setWeapons(weapons) {
     this._weapons = weapons;
+  }
+
+  /** Connecte le gestionnaire d'interface pour les boîtes de confirmation. */
+  setUI(ui) {
+    this.ui = ui;
+  }
+
+  /**
+   * Bascule l'affichage du mode debug en demandant confirmation à l'utilisateur
+   * si le mode debug est actuellement désactivé.
+   */
+  requestToggle() {
+    if (this.visible) {
+      return this.toggle(false);
+    }
+    if (this.ui?.confirmDebugMode) {
+      this.ui.confirmDebugMode(() => this.toggle(true));
+      return false;
+    }
+    return this.toggle(true);
   }
 
   toggle(force = !this.visible) {
@@ -122,7 +144,7 @@ export class DebugOverlay {
   _onKey(e) {
     if (e.code === TOGGLE_KEY) {
       e.preventDefault();
-      this.toggle();
+      this.requestToggle();
       return;
     }
     const tool = TOOL_KEYS[e.code];

@@ -6,8 +6,32 @@
     "quit": "Quit",
     "bestScore": "Best score: {score}",
     "resetBestScore": "Reset record",
-    "hint": "Move: W A S D · Fire: left click · Pause: Esc",
-    "sources": "Sources & Licenses"
+    "sources": "Sources & Licenses",
+    "controls": {
+      "move": "Move",
+      "jump": "Jump",
+      "sprint": "Sprint",
+      "fire": "Fire",
+      "aim": "Aim",
+      "reload": "Reload",
+      "switchWeapon": "Weapons",
+      "wheel": "Wheel / 1-4",
+      "pause": "Pause"
+    }
+  },
+  "keys": {
+    "space": "Space",
+    "shift": "Shift",
+    "ctrl": "Ctrl",
+    "alt": "Alt",
+    "mouseLeft": "Left Click",
+    "mouseMiddle": "Middle Click",
+    "mouseRight": "Right Click",
+    "escape": "Esc",
+    "enter": "Enter",
+    "backspace": "Backspace",
+    "tab": "Tab",
+    "capsLock": "Caps Lock"
   },
   "sources": {
     "title": "SOURCES & LICENSES",
@@ -19,6 +43,8 @@
     "resetScoreText": "Are you sure you want to reset your best score to 0? This action cannot be undone.",
     "resetSettingsTitle": "RESET SETTINGS",
     "resetSettingsText": "Are you sure you want to restore all settings to their default values (controls, audio, display, accessibility)?",
+    "debugConfirmTitle": "ENABLE DEBUG MODE",
+    "debugConfirmText": "Are you sure you want to enable debug mode? Using debug tools disables high score recording.",
     "confirm": "Confirm",
     "cancel": "Cancel"
   },
@@ -129,6 +155,7 @@
     }
   },
   "weapons": {
+    "rusty_pistol": "Rusty Pistol",
     "pistol": "Pistol",
     "shotgun": "Shotgun",
     "rifle": "Assault Rifle",
@@ -142,6 +169,7 @@
     "intermission": "Next wave ({wave}) in {sec}s"
   },
   "subtitles": {
+    "rusty_pistol": "Rusty pistol shot",
     "pistol": "Pistol shot",
     "shotgun": "Shotgun blast",
     "rifle": "Assault rifle burst",
