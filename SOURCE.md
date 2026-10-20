@@ -7,34 +7,37 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
-| Spritesheets zombies (Standard, Runner, Cracheur, Goliath) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
-| Icônes des armes (Pistolet, Pompe, Fusil d'assaut, Lance-roquettes) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
-| Items & Drops (Soins, Armures, Munitions, Boosts) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Rendu procédural pixel art) |
-| Particules, sang, débris & projectiles d'acide | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D & Three.js Sprites) |
+| Spritesheets zombies (Normal, Cracheur, Élite, Boss Goliath) | SlayZombie Engine | Interne (`engine/sprite/EnemySprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 256×192 px, frames 64×64 animées 4×3, Palette SZ-48) |
+| Sprites des armes en vue FPS (Pétoire rouillée, Pistolet 9mm, Fusil à pompe, Fusil d'assaut, Lance-roquettes avec mains) | SlayZombie Engine | Interne (`engine/sprite/WeaponSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, vue 3/4 Doom 1993/Doom 2, Palette SZ-48) |
+| Icônes des armes pour le HUD (56×36 px) | SlayZombie Engine | Interne (`engine/sprite/WeaponSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 56×36 px, silhouettes profilées, Palette SZ-48) |
+| Items & Loots au sol (Soins, Casque, Gilet, Munitions) | SlayZombie Engine | Interne (`engine/sprite/ItemSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 32×32 px, Palette SZ-48) |
+| Boosts temporaires au sol & icônes HUD (Vitesse, Dégâts, Munitions infinies, Invincibilité, Régénération) | SlayZombie Engine | Interne (`engine/sprite/ItemSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 32×32 px avec halo holographique, Palette SZ-48) |
+| Particules, sang, débris & projectiles d'acide | SlayZombie Engine | Interne (`engine/src/fx/FxManager.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 16×16 / 32×32 px & Three.js Sprites) |
 
 ## Sons
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
-| Tirs d'armes (pistolet, pompe, fusil, roquette) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs & Filtres Bruit) |
-| Rechargement & percussion vide | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Synthèse soustractive) |
-| Explosions & débris | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Sub-bass sweep & Filtre résonant) |
-| Râle zombie & Rugissement Goliath | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Sawtooth LFO & Bandpass) |
-| Crachat & splash acide du Cracheur | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - FM noise & Highpass sizzle) |
-| Ramassage items (soins, armure, munitions) | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Chimes & harmoniques) |
-| Activation & fin des boosts | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Arpèges ascendant/descendant) |
-| Fanfare de déblocage d'arme | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Accords polyphoniques) |
-| Dégâts joueur & impacts de balles | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Pitch drop & crunch) |
-| Drone d'ambiance post-apocalyptique | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs 55Hz désaccordés) |
+| Tirs d'armes (pétoire, pistolet, pompe, fusil, roquette) | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs & Filtres Bruit) |
+| Rechargement & percussion vide | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Synthèse soustractive) |
+| Explosions & débris | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Sub-bass sweep & Filtre résonant) |
+| Râle zombie & Rugissement Goliath | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Sawtooth LFO & Bandpass) |
+| Crachat & splash acide du Cracheur | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - FM noise & Highpass sizzle) |
+| Ramassage items (soins, armure, munitions) | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Chimes & harmoniques) |
+| Activation & fin des boosts | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Arpèges ascendant/descendant) |
+| Fanfare de déblocage d'arme | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Accords polyphoniques) |
+| Dégâts joueur & impacts de balles | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Pitch drop & crunch) |
+| Drone d'ambiance post-apocalyptique | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs 55Hz désaccordés) |
 
-## Textures
+## Textures d'environnement
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
-| Murs de briques rétro ('wall') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Bruit & dégradés procéduraux 64x64) |
-| Caisses en bois barricadées ('crate') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Motif géométrique & lattes) |
-| Murs en béton fissuré ('concrete') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Bruit de surface & aspérités) |
-| Dalles de sol industrielles ('floor') | SlayZombie Engine | Interne | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D - Quadrillage & textures grunge) |
+| Murs de briques industrielles dégradées ('wall') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable seamless, Palette SZ-48) |
+| Caisses barricadées de ravitaillement ('crate') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, cadre acier, stencil danger, Palette SZ-48) |
+| Barricades de béton armé fissuré ('concrete') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, fer à béton apparent, Palette SZ-48) |
+| Dalles d'acier larmé & usine ('floor') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable 100% seamless, Palette SZ-48) |
+| Plafond technique à poutrelles IPN & gaines ('ceiling') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable seamless, Palette SZ-48) |
 
 ## Polices
 
@@ -47,3 +50,9 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
 | Pixelated (icon.svg) | SVG Repo | [https://www.svgrepo.com/svg/82188/pixelated](https://www.svgrepo.com/svg/82188/pixelated) | CC0 (Domaine Public) | Non (Vectoriel SVG converti en ICO multi-résolution & PNG) |
+
+## Palette de couleurs
+
+| Nom | Auteur | URL | Licence | Généré (outil) |
+| ----- | -------- | ----- | --------- | ---------------- |
+| Palette SZ-48 (48 couleurs post-apocalyptiques) | SlayZombie Engine | [PALETTE.md](engine/assets/PALETTE.md) | CC0 (Domaine Public) | Non (Création originale interne pour SlayZombie) |

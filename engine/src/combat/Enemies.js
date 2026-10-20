@@ -1,189 +1,13 @@
 import * as THREE from 'three';
 import { ObjectPool } from '../core/ObjectPool.js';
 import { Emitter, GameState } from '../core/Game.js';
+import { createEnemySpritesheet, createAcidTexture } from '../../sprite/EnemySprites.js';
 
 const DEG = Math.PI / 180;
 const FLASH_DURATION = 0.12;
 
-// ───────────────────────────── Générateur de Spritesheets Pixel Art ─────────────────────────────
-
-/**
- * Crée une spritesheet procédurale 4 colonnes × 3 lignes (64×64 pixels par frame = 256×192 total).
- * Ligne 0 : Marche (4 frames)
- * Ligne 1 : Attaque (4 frames)
- * Ligne 2 : Mort (4 frames)
- * @param {'normal'|'spitter'|'elite'|'boss'} type
- * @returns {THREE.CanvasTexture}
- */
-function createEnemySpritesheet(type) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 192;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-
-  const palette = {
-    normal: { skin: '#4a6844', dark: '#2e422a', clothes: '#3a2c20', clothDark: '#231a14', eye: '#ff2020', blood: '#781010' },
-    spitter: { skin: '#5c3a6e', dark: '#382046', clothes: '#241829', clothDark: '#150e18', eye: '#76ff03', acid: '#76ff03', acidDark: '#39b54a' },
-    elite: { skin: '#3b4d58', dark: '#232f38', clothes: '#1c2530', armor: '#88929a', eye: '#ff6d00', spike: '#d0d8e0' },
-    boss: { skin: '#7a1818', dark: '#4a0c0c', clothes: '#260606', core: '#ff1744', eye: '#ffff00', horn: '#330808' },
-  }[type];
-
-  // Helper pour dessiner un rectangle de pixels dans la frame (frameX: 0..3, frameY: 0..2)
-  const drawPixel = (fx, fy, x, y, w, h, col) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(fx * 64 + x, fy * 64 + y, w, h);
-  };
-
-  for (let frameY = 0; frameY < 3; frameY++) {
-    for (let frameX = 0; frameX < 4; frameX++) {
-      const legBob = Math.sin((frameX / 4) * Math.PI * 2);
-      const isDead = frameY === 2;
-      const isAttacking = frameY === 1;
-
-      if (!isDead) {
-        // Ombre au sol
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath();
-        ctx.ellipse(frameX * 64 + 32, frameY * 64 + 60, 16, 4, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Corps / Tête
-        const by = 24 + (isAttacking ? 2 : Math.abs(legBob) * 2);
-        const bx = 26;
-
-        // Jambes
-        if (!isAttacking) {
-          const l1 = Math.round(legBob * 4);
-          const l2 = Math.round(-legBob * 4);
-          drawPixel(frameX, frameY, 26, 44, 4, 14 + l1, palette.clothDark);
-          drawPixel(frameX, frameY, 34, 44, 4, 14 + l2, palette.clothDark);
-        } else {
-          drawPixel(frameX, frameY, 25, 45, 5, 14, palette.clothDark);
-          drawPixel(frameX, frameY, 34, 45, 5, 14, palette.clothDark);
-        }
-
-        // Torse
-        drawPixel(frameX, frameY, bx, by, 12, 20, palette.clothes);
-        drawPixel(frameX, frameY, bx + 2, by + 4, 8, 12, palette.dark);
-
-        // Détails spécifiques
-        if (type === 'elite') {
-          // Épaulettes blindées
-          drawPixel(frameX, frameY, bx - 3, by - 1, 6, 6, palette.armor);
-          drawPixel(frameX, frameY, bx + 9, by - 1, 6, 6, palette.armor);
-          drawPixel(frameX, frameY, bx - 2, by - 4, 2, 3, palette.spike);
-          drawPixel(frameX, frameY, bx + 12, by - 4, 2, 3, palette.spike);
-        } else if (type === 'spitter') {
-          // Poche d'acide brillante sur la gorge
-          const glow = frameX % 2 === 0 ? palette.acid : palette.acidDark;
-          drawPixel(frameX, frameY, bx + 3, by + 6, 6, 8, glow);
-        } else if (type === 'boss') {
-          // Épaules massives et cornes
-          drawPixel(frameX, frameY, bx - 6, by - 2, 8, 10, palette.skin);
-          drawPixel(frameX, frameY, bx + 10, by - 2, 8, 10, palette.skin);
-          drawPixel(frameX, frameY, bx + 4, by + 6, 4, 6, palette.core);
-        }
-
-        // Tête
-        const hy = by - 14;
-        const hx = bx + 1;
-        drawPixel(frameX, frameY, hx, hy, 10, 12, palette.skin);
-        drawPixel(frameX, frameY, hx + 1, hy + 1, 8, 4, palette.dark);
-
-        // Yeux
-        if (type === 'boss') {
-          drawPixel(frameX, frameY, hx + 2, hy + 4, 2, 2, palette.eye);
-          drawPixel(frameX, frameY, hx + 6, hy + 4, 2, 2, palette.eye);
-          drawPixel(frameX, frameY, hx - 2, hy - 4, 3, 5, palette.horn);
-          drawPixel(frameX, frameY, hx + 9, hy - 4, 3, 5, palette.horn);
-        } else {
-          drawPixel(frameX, frameY, hx + 2, hy + 4, 2, 2, palette.eye);
-          drawPixel(frameX, frameY, hx + 6, hy + 4, 2, 2, palette.eye);
-        }
-
-        // Bras / Attaque
-        if (isAttacking) {
-          const lunge = frameX * 4;
-          if (type === 'spitter') {
-            // Bouche ouverte qui crache
-            drawPixel(frameX, frameY, hx + 4, hy + 8, 4, 4, palette.acid);
-            if (frameX >= 1) {
-              drawPixel(frameX, frameY, 44 + lunge, hy + 8, 6, 6, palette.acid);
-            }
-          } else {
-            // Coup de griffes / poings vers l'avant
-            drawPixel(frameX, frameY, 38 + lunge, by + 4, 8, 6, palette.skin);
-            drawPixel(frameX, frameY, 46 + lunge, by + 3, 4, 3, palette.blood || palette.eye);
-          }
-        } else {
-          // Bras oscillants pendant la marche
-          const a1 = Math.round(-legBob * 3);
-          const a2 = Math.round(legBob * 3);
-          drawPixel(frameX, frameY, bx - 3, by + 4 + a1, 3, 10, palette.skin);
-          drawPixel(frameX, frameY, bx + 12, by + 4 + a2, 3, 10, palette.skin);
-        }
-      } else {
-        // Animation de mort (chute et décomposition sur le sol)
-        const progress = frameX; // 0, 1, 2, 3
-        if (progress === 0) {
-          // Revers en arrière
-          drawPixel(frameX, frameY, 20, 30, 20, 16, palette.skin);
-          drawPixel(frameX, frameY, 18, 22, 12, 10, palette.dark);
-          drawPixel(frameX, frameY, 28, 46, 16, 8, palette.clothes);
-        } else if (progress === 1) {
-          // Chute à genoux
-          drawPixel(frameX, frameY, 16, 38, 26, 12, palette.skin);
-          drawPixel(frameX, frameY, 12, 32, 10, 8, palette.dark);
-          drawPixel(frameX, frameY, 20, 48, 24, 6, palette.clothes);
-        } else if (progress === 2) {
-          // Étalé au sol
-          drawPixel(frameX, frameY, 10, 48, 38, 8, palette.skin);
-          drawPixel(frameX, frameY, 16, 44, 10, 6, palette.dark);
-          drawPixel(frameX, frameY, 22, 50, 26, 6, palette.clothes);
-        } else {
-          // Puddle / carcasse finale
-          drawPixel(frameX, frameY, 8, 52, 44, 5, palette.dark);
-          drawPixel(frameX, frameY, 18, 50, 24, 4, type === 'spitter' ? palette.acidDark : '#441111');
-        }
-      }
-    }
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  return texture;
-}
-
-// ───────────────────────────── Projectile du Cracheur ─────────────────────────────
-
-function createAcidTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 32;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-
-  const grad = ctx.createRadialGradient(16, 16, 2, 16, 16, 14);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.3, '#76ff03');
-  grad.addColorStop(0.7, '#39b54a');
-  grad.addColorStop(1, 'rgba(0, 80, 0, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 32, 32);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}
-
 // ───────────────────────────── Classe Ennemi ─────────────────────────────
+
 
 export class Enemy {
   /**
@@ -717,8 +541,9 @@ export class Enemies extends Emitter {
     const mob = pool.acquire();
     if (!mob) return null;
 
-    const groundY = this.physics.groundHeight(x, z, mob.config.radius);
-    mob.reset(x, z, groundY, scale);
+    const safe = this.physics.findSafePosition ? this.physics.findSafePosition(x, z, mob.config.radius) : { x, z };
+    const groundY = this.physics.groundHeight(safe.x, safe.z, mob.config.radius);
+    mob.reset(safe.x, safe.z, groundY, scale);
     this.activeMobs.push(mob);
     this.game.stats.activeEnemies = this.activeMobs.length;
     return mob;

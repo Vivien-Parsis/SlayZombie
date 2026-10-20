@@ -1,98 +1,12 @@
 import * as THREE from 'three';
 import { ConfigError } from '../core/ConfigLoader.js';
+import { createWorldTexture } from '../../sprite/WorldTextures.js';
 
 /** Caractères réservés de la grille ASCII. */
 const CH_WALL = '#';
 const CH_FLOOR = '.';
 const CH_PLAYER = 'P';
 const CH_MOB = 'M';
-
-/** Résolution des textures placeholders générées (pixel art net, remplacées en phase 8). */
-const TEX_SIZE = 64;
-
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Dessine une texture pixel art procédurale 64×64 (placeholder). */
-function makeTexture(kind) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = TEX_SIZE;
-  const ctx = canvas.getContext('2d');
-  const rand = rng(kind.length * 977 + kind.charCodeAt(0));
-  const px = (x, y, w, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(x, y, w, h);
-  };
-  const shade = (base, amt) => {
-    const n = parseInt(base.slice(1), 16);
-    const f = (v) => Math.max(0, Math.min(255, v + amt));
-    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
-  };
-  const noise = (base, amount, step = 2) => {
-    for (let y = 0; y < TEX_SIZE; y += step) {
-      for (let x = 0; x < TEX_SIZE; x += step) {
-        px(x, y, step, step, shade(base, Math.round((rand() - 0.5) * amount)));
-      }
-    }
-  };
-
-  switch (kind) {
-    case 'wall': {
-      px(0, 0, TEX_SIZE, TEX_SIZE, '#2a221c');
-      for (let row = 0; row < 8; row++) {
-        const offset = row % 2 ? 8 : 0;
-        for (let col = -1; col < 4; col++) {
-          const x = col * 16 + offset;
-          px(x + 1, row * 8 + 1, 14, 6, shade('#6a5646', Math.round((rand() - 0.5) * 36)));
-        }
-      }
-      break;
-    }
-    case 'crate': {
-      noise('#6b4a2b', 26);
-      px(0, 0, TEX_SIZE, 4, '#3a2815');
-      px(0, TEX_SIZE - 4, TEX_SIZE, 4, '#3a2815');
-      px(0, 0, 4, TEX_SIZE, '#3a2815');
-      px(TEX_SIZE - 4, 0, 4, TEX_SIZE, '#3a2815');
-      for (let i = 4; i < TEX_SIZE - 4; i += 2) {
-        px(i, i, 2, 2, '#3a2815');
-        px(TEX_SIZE - 4 - i, i, 2, 2, '#3a2815');
-      }
-      break;
-    }
-    case 'concrete': {
-      noise('#55514a', 24);
-      for (let i = 0; i < 6; i++) px(Math.floor(rand() * 60), Math.floor(rand() * 60), 3 + Math.floor(rand() * 8), 2, '#2c2a26');
-      px(0, 0, TEX_SIZE, 2, '#3a3834');
-      break;
-    }
-    case 'floor': {
-      noise('#3a342c', 22);
-      px(0, 0, TEX_SIZE, 1, '#25201b');
-      px(0, 0, 1, TEX_SIZE, '#25201b');
-      break;
-    }
-    default: {
-      noise('#2a2622', 16);
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}
 
 /**
  * Monde 3D généré depuis le JSON d'une carte :
@@ -225,7 +139,7 @@ export class GameMap {
   _build() {
     const { cols, rows, cellSize: cs, theme } = this;
     this._textures = {};
-    const tex = (name) => (this._textures[name] ??= makeTexture(name));
+    const tex = (name) => (this._textures[name] ??= createWorldTexture(name));
 
     // Sol et plafond
     const w = cols * cs;

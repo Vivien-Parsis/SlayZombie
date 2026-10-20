@@ -96,17 +96,19 @@ SlayZombie/
 ├── scripts/                   # Scripts utilitaires de développement et d'automatisation
 │   └── generate-icons.js      # Générateur des formats d'icônes (.ico, .png) depuis le SVG
 └── engine/
-    ├── assets/
-    │   ├── audio/             # Sons importés : tirs, cris de zombies, bruits d'impact, ambiance post-apo
-    │   ├── sprites/           # Sprites 2D pixel art (zombies, armes HUD, loots, icônes)
-    │   ├── textures/          # Textures 3D de l'environnement (murs délabrés, sols, plafonds)
-    │   └── image/             # Images et icônes sources (icon.svg)
+    ├── assets/                # Documentation visuelle, palette et ressources sources
+    │   ├── README.md          # Guide des assets, résolutions par catégorie et règles pixel art
+    │   ├── PALETTE.md         # Documentation complète de la palette officielle SZ-48 (48 couleurs)
+    │   ├── palette.json       # Palette SZ-48 au format JSON (tooling et interopérabilité)
+    │   └── image/             # Images et icônes sources
+    │       └── icon.svg       # Icône vectorielle source
     ├── config/                # Fichiers JSON éditables pour paramétrer facilement tout le jeu
+    │   ├── README.md          # Guide de configuration et documentation des paramètres
     │   ├── player.json        # Stats du joueur : PV, vitesse, sprint, endurance, force de saut, gravité, hauteur des yeux
     │   ├── settings.json      # Valeurs par défaut des paramètres : FOV, échelle de rendu, volume, sensibilité, langue, accessibilité
-    │   ├── weapons.json       # Stats des 4 armes (dégâts, cadence, chargeurs, types de munitions, dispersion, recul)
+    │   ├── weapons.json       # Stats des armes (dégâts, cadence, chargeurs, dispersion, recul, réserves)
     │   ├── enemies.json       # Stats des zombies (normal, cracheur, élite, boss : PV, vitesse, dégâts, portée, loots)
-    │   ├── waves.json         # Courbe de progression, boss (toutes les 10 vagues), apparition des cracheurs, déblocage des armes (toutes les 10 vagues), max de mobs actifs
+    │   ├── waves.json         # Progression des vagues, paliers de boss, déblocage des armes, plafonds de mobs actifs
     │   ├── items.json         # Soins (+10), armures (+15 casque, +100 plastron) et loots de munitions
     │   └── boosts.json        # Boosts temporaires : effet, multiplicateur, durée, taux de drop par type de mob
     ├── i18n/                  # Textes du jeu par langue (aucun texte en dur dans le code)
@@ -118,6 +120,12 @@ SlayZombie/
     │   ├── README.md          # Guide de création et format des maps
     │   ├── arena1.json        # Première arène : disposition des murs, obstacles, textures et spawns
     │   └── template.json      # Modèle de conception pour nouvelles maps
+    ├── sprite/                # Générateurs procéduraux de spritesheets et textures pixel art
+    │   ├── README.md          # Guide et conventions de génération des sprites
+    │   ├── index.js           # Point d'entrée et réexport central des générateurs de sprites
+    │   ├── EnemySprites.js    # Générateur procédural pixel art des spritesheets d'animation et projectiles (SZ-48)
+    │   ├── WeaponSprites.js   # Générateur procédural pixel art des viewmodels d'armes (64×64) et icônes HUD (56×36)
+    │   └── ItemSprites.js     # Générateur procédural pixel art des items au sol (32×32) et boosts (32×32 / HUD)
     ├── src/
     │   ├── main.js            # Point d'entrée JavaScript et instanciation du jeu
     │   ├── core/              # Noyau du moteur, indépendant du gameplay
@@ -126,27 +134,32 @@ SlayZombie/
     │   │   ├── SaveManager.js # Sauvegarde versionnée en localStorage (meilleur score, touches, paramètres)
     │   │   ├── I18n.js        # Gestion des langues et récupération des textes par clé
     │   │   ├── ObjectPool.js  # Pooling des mobs, projectiles, FX et drops
+    │   │   ├── Palette.js     # Constantes de la palette SZ-48, rampes de couleurs et résolutions par catégorie
     │   │   └── DebugOverlay.js # Mode debug (F3) : FPS, hitboxes, outils de test
     │   ├── world/             # Monde 3D et collisions
     │   │   ├── Map.js         # Générateur du monde 3D à partir du JSON de la map
-    │   │   └── Physics.js     # Collisions AABB (joueur contre murs/obstacles et joueur contre mobs), détection du sol et collisions verticales (saut, atterrissage sur obstacles)
+    │   │   └── Physics.js     # Collisions AABB (joueur contre murs/obstacles et joueur contre mobs), détection du sol et collisions verticales
     │   ├── player/            # Tout ce qui concerne le joueur
     │   │   ├── Player.js      # Contrôles FPS (ZQSD + saut + sprint), gravité, endurance, vie, armure (réduction 50%) et caméra
     │   │   └── Inventory.js   # Gestion des réserves de munitions (balles, cartouches, roquettes) avec plafonds, armures et soins
-    │   ├── combat/            # Armes et ennemis
-    │   │   ├── Weapons.js     # Gestion des armes, déblocage progressif, cadences de tir, rechargement, dispersion dynamique, recul et trajectoires
-    │   │   └── Enemies.js     # IA zombies et cracheurs (projectiles), billboarding 2D et animations de sprites
+    │   ├── combat/            # Armes, ennemis et rendu graphique associé
+    │   │   ├── Weapons.js     # Gestion des armes, déblocage progressif, cadences de tir, rechargement, dispersion dynamique et recul
+    │   │   ├── Enemies.js     # IA zombies et cracheurs (projectiles), billboarding 2D et cycle de vie des monstres
+    │   │   └── TestTargets.js # Cibles de tir pour le mode debug et tests de trajectoire/dispersion
     │   ├── gameplay/          # Boucle de jeu : progression et récompenses
     │   │   ├── WaveManager.js # Gestionnaire des vagues et progression de la difficulté
     │   │   ├── Drops.js       # Gestion des objets au sol récupérables après la mort des monstres
     │   │   └── Boosts.js      # Boosts temporaires actifs : application des multiplicateurs, timers, expiration
     │   ├── audio/             # Système audio et bruitages
-    │   │   └── AudioManager.js # Moteur audio, synthèse sonore et spatialisation 3D
+    │   │   └── AudioManager.js # Moteur audio, synthèse sonore Web Audio et spatialisation 3D
     │   ├── fx/                # Rendu des effets visuels
     │   │   └── FxManager.js   # Particules, sang, débris, éclairs de tir et impacts
     │   └── ui/
-    │       └── UIManager.js   # HUD pixel art (barres, endurance, icones, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus (pause, paramètres, reconfiguration touches, sources)
+    │       └── UIManager.js   # HUD pixel art (barres, endurance, icônes, munitions, viseur dynamique, indicateur de dégâts, sous-titres), menus
     └── styles/
+        ├── fonts/             # Polices locales rétro
+        │   ├── PixelifySans-Regular.ttf # Police TTF régulière
+        │   └── PixelifySans-Bold.ttf    # Police TTF grasse
         └── main.css           # Styles graphiques du HUD rétro, des menus et du canvas
 ```
 
@@ -252,16 +265,16 @@ SlayZombie/
 
 ### Phase 8 — Assets finaux (pixel art)
 
-- [ ] Définir et documenter la palette unique de couleurs et les résolutions par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64)
-- [ ] Sprites des mobs (normal, cracheur, élite, boss) avec animations
-- [ ] Sprites des armes en vue FPS, icônes HUD, items et boosts au sol
-- [ ] Textures post-apo des murs, sols et obstacles
-- [ ] Remplacement des placeholders + sources dans `SOURCE.md` (nom, auteur, URL, licence CC0/CC-BY uniquement)
+- [x] Définir et documenter la palette unique de couleurs et les résolutions par catégorie (mobs 64×64, icônes HUD 32×32, textures 64×64)
+- [x] Sprites des mobs (normal, cracheur, élite, boss) avec animations
+- [x] Sprites des armes en vue FPS, icônes HUD, items et boosts au sol
+- [x] Textures post-apo des murs, sols et obstacles
+- [x] Remplacement des placeholders + sources dans `SOURCE.md` (nom, auteur, URL, licence CC0/CC-BY uniquement)
 
 ### Phase 9 — Packaging, déploiement & équilibrage
 
 - [ ] `electron-main.js` : fenêtre, plein écran, bouton Quitter fonctionnel
-- [ ] `npm run electron:build` : génération de l'exécutable Windows
+- [ ] `npm run electron:build` : génération de l'exécutable Windows (app portable, pas d'installateur)
 - [ ] Test de l'image Docker (`docker build` / `docker run`)
 - [ ] Équilibrage via les JSON (armes, mobs, vagues, boosts, déblocage d'armes toutes les 10 vagues, dispersion et recul des armes)
 - [ ] Validation de l'objectif de performance : 60 FPS avec 50 mobs actifs (web et Electron)

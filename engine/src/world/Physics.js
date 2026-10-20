@@ -20,7 +20,7 @@ export class Physics {
     this.map = map;
   }
 
-  /** Hauteur du sol le plus haut sous l'empreinte (x ± r, z ± r). */
+  /** Hauteur du sol le plus haut sous l'empreinte (x ± r, z ± r). Les murs hauts sont exclus. */
   groundHeight(x, z, radius) {
     const { map } = this;
     const cs = map.cellSize;
@@ -32,10 +32,68 @@ export class Physics {
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
         const h = map.heightAtCell(c, r);
-        if (h > ground) ground = h;
+        // Les murs (hauteur >= wallHeight) sont infranchissables et ne constituent pas un sol
+        if (h < map.wallHeight && h > ground) ground = h;
       }
     }
     return ground;
+  }
+
+  /**
+   * Repousse une position (x, z) si son empreinte circulaire pénètre un mur plein.
+   * Utilisé lors du spawn des entités (notamment le Boss Goliath au large rayon de 0.85m).
+   * @param {number} x
+   * @param {number} z
+   * @param {number} radius
+   * @returns {{ x: number, z: number }}
+   */
+  findSafePosition(x, z, radius) {
+    const { map } = this;
+    const cs = map.cellSize;
+    let safeX = x;
+    let safeZ = z;
+
+    for (let iter = 0; iter < 4; iter++) {
+      const c0 = Math.floor((safeX - radius) / cs);
+      const c1 = Math.floor((safeX + radius) / cs);
+      const r0 = Math.floor((safeZ - radius) / cs);
+      const r1 = Math.floor((safeZ + radius) / cs);
+
+      for (let row = r0; row <= r1; row++) {
+        for (let col = c0; col <= c1; col++) {
+          if (map.heightAtCell(col, row) >= map.wallHeight) {
+            const minX = col * cs;
+            const maxX = minX + cs;
+            const minZ = row * cs;
+            const maxZ = minZ + cs;
+
+            const closeX = Math.max(minX, Math.min(safeX, maxX));
+            const closeZ = Math.max(minZ, Math.min(safeZ, maxZ));
+            const dx = safeX - closeX;
+            const dz = safeZ - closeZ;
+            const distSq = dx * dx + dz * dz;
+
+            if (distSq < radius * radius) {
+              const dist = Math.sqrt(distSq);
+              if (dist > 1e-4) {
+                const pen = radius - dist + 0.02;
+                safeX += (dx / dist) * pen;
+                safeZ += (dz / dist) * pen;
+              } else {
+                const cx = (col + 0.5) * cs;
+                const cz = (row + 0.5) * cs;
+                const nx = safeX - cx;
+                const nz = safeZ - cz;
+                const nlen = Math.hypot(nx, nz) || 1;
+                safeX += (nx / nlen) * (radius + 0.05);
+                safeZ += (nz / nlen) * (radius + 0.05);
+              }
+            }
+          }
+        }
+      }
+    }
+    return { x: safeX, z: safeZ };
   }
 
   /**
@@ -53,6 +111,7 @@ export class Physics {
     const { map } = this;
     const cs = map.cellSize;
     const r = body.radius;
+    const prevPos = body[axis];
     body[axis] += delta;
 
     const x = body.x;
@@ -66,11 +125,26 @@ export class Physics {
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
         if (map.heightAtCell(col, row) <= body.y + EPS) continue; // franchissable : pieds au-dessus
-        hit = true;
+
         if (axis === 'x') {
-          body.x = delta > 0 ? Math.min(body.x, col * cs - r - SKIN) : Math.max(body.x, (col + 1) * cs + r + SKIN);
+          const cellCenter = (col + 0.5) * cs;
+          // Ne bloque que si l'obstacle est situé dans la direction du mouvement
+          if (delta > 0 && cellCenter > prevPos) {
+            body.x = Math.min(body.x, col * cs - r - SKIN);
+            hit = true;
+          } else if (delta < 0 && cellCenter < prevPos) {
+            body.x = Math.max(body.x, (col + 1) * cs + r + SKIN);
+            hit = true;
+          }
         } else {
-          body.z = delta > 0 ? Math.min(body.z, row * cs - r - SKIN) : Math.max(body.z, (row + 1) * cs + r + SKIN);
+          const cellCenter = (row + 0.5) * cs;
+          if (delta > 0 && cellCenter > prevPos) {
+            body.z = Math.min(body.z, row * cs - r - SKIN);
+            hit = true;
+          } else if (delta < 0 && cellCenter < prevPos) {
+            body.z = Math.max(body.z, (row + 1) * cs + r + SKIN);
+            hit = true;
+          }
         }
       }
     }
@@ -104,7 +178,8 @@ export class Physics {
   // ───────────────────────────── Collisions Mobs ─────────────────────────────
 
   /**
-   * Empêche deux mobs de se chevaucher (séparation souple en XZ).
+   * Empêche deux mobs de se chevaucher (séparation souple pondérée par la masse en XZ).
+   * Les mobs plus gros (boss) résistent davantage à la poussée.
    * @param {Array<{ body: object, isAlive?: boolean }>} mobs
    */
   resolveMobMobCollisions(mobs) {
@@ -127,13 +202,20 @@ export class Physics {
         const minDist = a.radius + b.radius;
         if (distSq < minDist * minDist && distSq > 1e-6) {
           const dist = Math.sqrt(distSq);
-          const overlap = (minDist - dist) * 0.5;
+          const overlap = minDist - dist;
           const nx = dx / dist;
           const nz = dz / dist;
-          a.x -= nx * overlap;
-          a.z -= nz * overlap;
-          b.x += nx * overlap;
-          b.z += nz * overlap;
+
+          const massA = a.radius * a.radius;
+          const massB = b.radius * b.radius;
+          const totalMass = massA + massB;
+          const ratioA = massB / totalMass;
+          const ratioB = massA / totalMass;
+
+          a.x -= nx * overlap * ratioA;
+          a.z -= nz * overlap * ratioA;
+          b.x += nx * overlap * ratioB;
+          b.z += nz * overlap * ratioB;
         }
       }
     }

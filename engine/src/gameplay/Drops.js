@@ -1,82 +1,9 @@
 import * as THREE from 'three';
 import { Emitter, GameState } from '../core/Game.js';
 import { ObjectPool } from '../core/ObjectPool.js';
+import { createItemDropTexture, createBoostDropTexture } from '../../sprite/ItemSprites.js';
 
-/**
- * Générateur de textures pixel art pour les items et boosts au sol (32×32).
- */
-function createDropTexture(type, id, colorHex, glyph) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 32;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
 
-  // Contour lumineux / halo
-  const isBoost = type === 'boost';
-  ctx.fillStyle = isBoost ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.4)';
-  ctx.fillRect(2, 2, 28, 28);
-
-  // Cadre principal
-  ctx.fillStyle = '#14110e';
-  ctx.fillRect(4, 4, 24, 24);
-
-  // Bordure colorée
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(4, 4, 24, 24);
-
-  // Graphisme intérieur selon l'objet
-  ctx.fillStyle = colorHex;
-  if (id === 'medkit') {
-    // Croix de soin
-    ctx.fillRect(13, 8, 6, 16);
-    ctx.fillRect(8, 13, 16, 6);
-  } else if (id === 'helmet') {
-    // Casque tactique
-    ctx.fillRect(9, 10, 14, 10);
-    ctx.fillRect(7, 14, 18, 5);
-    ctx.fillStyle = '#14110e';
-    ctx.fillRect(11, 15, 10, 2);
-  } else if (id === 'vest') {
-    // Plastron pare-balles
-    ctx.fillRect(8, 8, 16, 16);
-    ctx.fillStyle = '#14110e';
-    ctx.fillRect(13, 8, 6, 4); // col
-    ctx.fillRect(8, 8, 3, 5); // épaule gauche
-    ctx.fillRect(21, 8, 3, 5); // épaule droite
-  } else if (id === 'ammo_bullets') {
-    // Cartouches de balles
-    ctx.fillRect(9, 11, 4, 12);
-    ctx.fillRect(15, 9, 4, 14);
-    ctx.fillRect(21, 11, 4, 12);
-  } else if (id === 'ammo_shells') {
-    // Cartouches de fusil à pompe (rouges)
-    ctx.fillRect(9, 10, 6, 14);
-    ctx.fillRect(17, 10, 6, 14);
-    ctx.fillStyle = '#ffd54f';
-    ctx.fillRect(9, 21, 6, 3);
-    ctx.fillRect(17, 21, 6, 3);
-  } else if (id === 'ammo_rockets') {
-    // Roquette
-    ctx.fillRect(13, 8, 6, 16);
-    ctx.fillStyle = '#ff7043';
-    ctx.fillRect(14, 6, 4, 4); // ogive
-  } else {
-    // Boost (glyphe pixel centré)
-    ctx.font = 'bold 16px "Pixelify Sans", "Courier New", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = colorHex;
-    ctx.fillText(glyph || '★', 16, 16);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  return texture;
-}
 
 /**
  * Représente une entité de drop au sol.
@@ -179,11 +106,11 @@ export class Drops extends Emitter {
 
     // Pré-génération des textures pour tous les items et boosts
     this._textures = new Map();
-    for (const [id, cfg] of Object.entries(itemsConfig.items)) {
-      this._textures.set(`item:${id}`, createDropTexture('item', id, cfg.color, cfg.glyph));
+    for (const [id] of Object.entries(itemsConfig.items)) {
+      this._textures.set(`item:${id}`, createItemDropTexture(id));
     }
     for (const [id, cfg] of Object.entries(boostsConfig.boosts)) {
-      this._textures.set(`boost:${id}`, createDropTexture('boost', id, cfg.color, cfg.glyph));
+      this._textures.set(`boost:${id}`, createBoostDropTexture(id, cfg));
     }
 
     // Pool d'objets au sol

@@ -92,6 +92,24 @@ export class WaveManager extends Emitter {
   }
 
   /**
+   * Nombre total d'ennemis restants dans la vague courante (actifs sur le terrain + en file d'attente de spawn).
+   * @returns {number}
+   */
+  get remainingEnemies() {
+    const active = this.enemies?.activeMobs?.length ?? 0;
+    const queued = this.spawnQueue?.length ?? 0;
+    return active + queued;
+  }
+
+  /**
+   * Nombre d'ennemis vivants actuellement déployés sur la carte.
+   * @returns {number}
+   */
+  get activeEnemies() {
+    return this.enemies?.activeMobs?.length ?? 0;
+  }
+
+  /**
    * Prépare et lance une nouvelle vague.
    * @param {number} waveNumber
    */
@@ -220,7 +238,7 @@ export class WaveManager extends Emitter {
           this.spawnTimer = this.config.spawnInterval ?? 0.25;
 
           const type = this.spawnQueue.shift();
-          const spawnPoint = this._selectSpawnPoint();
+          const spawnPoint = this._selectSpawnPoint(type);
           if (spawnPoint) {
             this.enemies.spawn(type, spawnPoint.x, spawnPoint.z, this.currentScale);
           }
@@ -293,7 +311,7 @@ export class WaveManager extends Emitter {
     this.addScore(points + bonus, headshot ? `${type}+headshot` : type);
   }
 
-  _selectSpawnPoint() {
+  _selectSpawnPoint(type) {
     const spawns = this.map.mobSpawns;
     if (!spawns || spawns.length === 0) return null;
 
@@ -306,9 +324,10 @@ export class WaveManager extends Emitter {
     const candidateList = farSpawns.length > 0 ? farSpawns : spawns;
 
     const chosen = candidateList[Math.floor(Math.random() * candidateList.length)];
-    // Ajoute une petite variation aléatoire autour du point de spawn
-    const ox = (Math.random() - 0.5) * 0.8;
-    const oz = (Math.random() - 0.5) * 0.8;
+    // Ajoute une petite variation aléatoire autour du point de spawn (le boss reste parfaitement centré pour préserver son dégagement)
+    const isBoss = type === 'boss';
+    const ox = isBoss ? 0 : (Math.random() - 0.5) * 0.8;
+    const oz = isBoss ? 0 : (Math.random() - 0.5) * 0.8;
     return { x: chosen.x + ox, z: chosen.z + oz };
   }
 
@@ -424,6 +443,13 @@ export class WaveManager extends Emitter {
         interVal.textContent = this.i18n
           ? this.i18n.t('waves.intermission', { wave: next, sec })
           : `Prochaine vague (${next}) dans ${sec}s`;
+        interVal.style.color = '#ffd54f';
+      } else if (this.state === 'ACTIVE') {
+        const count = this.remainingEnemies;
+        interVal.textContent = this.i18n
+          ? this.i18n.t(count <= 1 ? 'waves.remainingMob' : 'waves.remainingMobs', { count })
+          : (count <= 1 ? `Mob restant : ${count}` : `Mobs restants : ${count}`);
+        interVal.style.color = count <= 3 ? '#ff5252' : '#ff9a55';
       } else {
         interVal.textContent = '';
       }

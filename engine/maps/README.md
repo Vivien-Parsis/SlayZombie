@@ -113,8 +113,8 @@ Définit l'éclairage ambiant et le brouillard volumétrique :
   "ambientColor": "#a89880",
   "ambientIntensity": 1.1
 }
-
 ```
+
 - `fogNear` : Distance en mètres où le brouillard commence à apparaître.
 - `fogFar` : Distance où la visibilité devient nulle (masque le fond).
 - `ambientIntensity` : Luminosité globale minimale pour que la scène ne soit pas totalement noire.

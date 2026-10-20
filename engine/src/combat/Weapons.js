@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Emitter, GameState } from '../core/Game.js';
 import { ObjectPool } from '../core/ObjectPool.js';
 import { WEAPON_IDS } from '../core/ConfigLoader.js';
+import { createWeaponViewmodelTexture } from '../../sprite/WeaponSprites.js';
 
 const DEG = Math.PI / 180;
 /** Délai minimal (s) entre deux changements d'arme à la molette (trackpads). */
@@ -26,65 +27,7 @@ const BULLET_STEP_SIZE = new THREE.Vector3(0.12, 0.12, 0.12);
 const DEBUG_BULLET_DURATION = 0.45;
 const DEBUG_EXPLOSION_DURATION = 0.4;
 
-/** Dessine un sprite d'arme placeholder (pixel art 64×64, sera remplacé en phase 8). */
-function makeWeaponTexture(id, color) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  const rect = (x, y, w, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(x, y, w, h);
-  };
-  const dark = '#1c1a18';
-  const hand = '#c09070';
-  switch (id) {
-    case 'rusty_pistol':
-      rect(28, 26, 8, 16, '#3e2723');
-      rect(30, 24, 4, 16, '#8d6e63');
-      rect(28, 40, 8, 12, '#4e342e');
-      rect(26, 48, 12, 16, '#5d4037');
-      rect(26, 56, 12, 8, hand);
-      break;
-    case 'pistol':
-      rect(26, 22, 12, 22, dark);
-      rect(28, 24, 8, 18, color);
-      rect(28, 42, 8, 22, dark);
-      rect(29, 44, 6, 20, '#3a2e24');
-      rect(26, 52, 12, 12, hand);
-      break;
-    case 'shotgun':
-      rect(28, 4, 8, 34, dark);
-      rect(29, 5, 6, 32, color);
-      rect(26, 20, 12, 10, '#554433');
-      rect(24, 36, 16, 20, dark);
-      rect(26, 38, 12, 16, '#6a4a2a');
-      rect(24, 54, 16, 10, hand);
-      break;
-    case 'rifle':
-      rect(30, 2, 4, 14, dark);
-      rect(26, 14, 12, 30, dark);
-      rect(28, 16, 8, 26, color);
-      rect(38, 28, 6, 14, '#2a2a2a');
-      rect(24, 42, 16, 22, dark);
-      rect(26, 44, 12, 20, '#33402c');
-      rect(24, 54, 16, 10, hand);
-      break;
-    case 'launcher':
-      rect(20, 8, 24, 36, dark);
-      rect(22, 10, 20, 32, color);
-      rect(22, 6, 20, 4, '#2a2420');
-      rect(28, 44, 8, 10, dark);
-      rect(22, 52, 20, 12, hand);
-      break;
-    default:
-      rect(28, 16, 8, 48, color);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}
+
 
 /**
  * Système d'armes : tir hitscan (pistolet, fusil d'assaut), plombs multiples (pompe), roquette avec
@@ -773,12 +716,12 @@ export class Weapons extends Emitter {
     this._debugExplosions.length = 0;
   }
 
-  // ───────────────────────────── Sprite d'arme (placeholder) ─────────────────────────────
+  // ───────────────────────────── Sprite d'arme (Vue FPS SZ-48) ─────────────────────────────
 
   _buildSprite() {
     this._textures = {};
     for (const id of WEAPON_IDS) {
-      this._textures[id] = makeWeaponTexture(id, this.config.weapons[id].spriteColor);
+      this._textures[id] = createWeaponViewmodelTexture(id);
     }
     this.sprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: this._textures[this.currentId], transparent: true, depthTest: false, fog: false }),

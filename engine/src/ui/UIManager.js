@@ -1,5 +1,6 @@
 import { GameState } from '../core/Game.js';
-import { WEAPON_IDS } from '../core/ConfigLoader.js';
+import { renderWeaponHudIcon } from '../../sprite/WeaponSprites.js';
+import { renderBoostHudIcon } from '../../sprite/ItemSprites.js';
 import sourceMarkdown from '../../../SOURCE.md?raw';
 
 const DEG = Math.PI / 180;
@@ -18,64 +19,7 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-/** Dessine une icône pixel art d'arme sur un canvas 56×36. */
-function renderWeaponIcon(canvas, weaponId) {
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingEnabled = false;
 
-  const rect = (x, y, w, h, col) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(x, y, w, h);
-  };
-
-  const dark = '#15110e';
-  const metal = '#7a604a';
-  const steel = '#b0a090';
-  const hand = '#c09070';
-
-  switch (weaponId) {
-    case 'rusty_pistol':
-      rect(18, 14, 14, 5, dark);
-      rect(20, 15, 10, 3, '#8d6e63');
-      rect(18, 19, 5, 10, dark);
-      rect(19, 20, 3, 8, '#5d4037');
-      rect(24, 18, 3, 3, hand);
-      break;
-    case 'pistol':
-      rect(18, 12, 18, 6, dark);
-      rect(20, 13, 14, 4, steel);
-      rect(18, 18, 6, 12, dark);
-      rect(19, 19, 4, 10, metal);
-      rect(26, 18, 4, 3, hand);
-      break;
-    case 'shotgun':
-      rect(8, 14, 38, 5, dark);
-      rect(10, 15, 34, 3, steel);
-      rect(18, 19, 14, 4, '#8a5a3a');
-      rect(8, 19, 8, 8, dark);
-      rect(9, 20, 6, 6, '#6a4025');
-      break;
-    case 'rifle':
-      rect(6, 13, 44, 5, dark);
-      rect(10, 14, 38, 3, '#556b2f');
-      rect(18, 18, 12, 5, dark);
-      rect(24, 18, 6, 14, dark); // chargeur
-      rect(25, 19, 4, 12, '#333');
-      rect(8, 18, 8, 8, dark);
-      break;
-    case 'launcher':
-      rect(6, 10, 42, 10, dark);
-      rect(8, 11, 38, 8, '#7b241c');
-      rect(40, 9, 6, 12, '#e0623f'); // ogive
-      rect(14, 20, 6, 10, dark); // poignée
-      rect(15, 21, 4, 8, '#444');
-      break;
-    default:
-      rect(12, 14, 32, 6, steel);
-  }
-}
 
 /**
  * UIManager — Gestionnaire complet de l'interface utilisateur de SlayZombie.
@@ -561,6 +505,13 @@ export class UIManager {
         interVal.textContent = this.i18n
           ? this.i18n.t('waves.intermission', { wave: next, sec })
           : `Prochaine vague (${next}) dans ${sec}s`;
+        interVal.style.color = '#ffd54f';
+      } else if (this.waveManager.state === 'ACTIVE') {
+        const count = this.waveManager.remainingEnemies;
+        interVal.textContent = this.i18n
+          ? this.i18n.t(count <= 1 ? 'waves.remainingMob' : 'waves.remainingMobs', { count })
+          : (count <= 1 ? `Mob restant : ${count}` : `Mobs restants : ${count}`);
+        interVal.style.color = count <= 3 ? '#ff5252' : '#ff9a55';
       } else {
         interVal.textContent = '';
       }
@@ -609,16 +560,17 @@ export class UIManager {
       const pct = Math.max(0, Math.min(100, (data.remaining / data.duration) * 100));
       const col = data.config.color || '#fff';
       const sec = Math.ceil(data.remaining);
-      const glyph = data.config.glyph || id[0].toUpperCase();
+      const iconCanvas = h('canvas', { width: 20, height: 20, style: 'image-rendering: pixelated;' });
+      renderBoostHudIcon(iconCanvas, id, 20);
 
       cards.push(
         h('div', { class: 'boost-hud-card', style: `border-color: ${col};` },
           h('div', {
-            style: `width:20px; height:20px; background:${col}; color:#000; font-weight:bold; font-size:12px; display:flex; align-items:center; justify-content:center;`,
-          }, glyph),
+            style: `width:20px; height:20px; display:flex; align-items:center; justify-content:center;`,
+          }, iconCanvas),
           h('div', { style: 'display:flex; flex-direction:column; gap:2px; width:110px;' },
             h('div', { style: 'display:flex; justify-content:space-between; font-size:11px; font-weight:bold; color:#fff;' },
-              h('span', {}, id.toUpperCase()),
+              h('span', {}, (this.i18n ? this.i18n.t(`boosts.${id}`) : id).toUpperCase()),
               h('span', { style: `color:${col}` }, `${sec}s`)),
             h('div', { style: 'width:100%; height:4px; background:#221111; overflow:hidden;' },
               h('div', { style: `width:${pct}%; height:100%; background:${col};` })),
@@ -653,7 +605,7 @@ export class UIManager {
 
   _updateWeaponDisplay() {
     if (!this.weapons) return;
-    renderWeaponIcon(this._weaponCanvas, this.weapons.currentId);
+    renderWeaponHudIcon(this._weaponCanvas, this.weapons.currentId);
     const nameEl = document.getElementById('hud-weapon-name');
     if (nameEl) {
       const translated = this.i18n ? this.i18n.t(`weapons.${this.weapons.currentId}`) : this.weapons.currentId.toUpperCase();

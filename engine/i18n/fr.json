@@ -167,7 +167,9 @@
     "preparation": "Préparation",
     "bossApproaching": "⚠️ VAGUE {wave} : GOLIATH APPROCHE ! ⚠️",
     "weaponUnlocked": "★ NOUVELLE ARME DÉBLOQUÉE : {weapon} ! ★",
-    "intermission": "Prochaine vague ({wave}) dans {sec}s"
+    "intermission": "Prochaine vague ({wave}) dans {sec}s",
+    "remainingMobs": "Mobs restants : {count}",
+    "remainingMob": "Mob restant : {count}"
   },
   "subtitles": {
     "rusty_pistol": "Tir de pétoire rouillée",

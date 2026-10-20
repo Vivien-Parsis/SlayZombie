@@ -10,13 +10,13 @@ Tous ces fichiers sont lus et validés au lancement par le moteur (`ConfigLoader
 
 | Fichier | Rôle principal |
 | :--- | :--- |
-| [`player.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/player.json) | Statistiques du joueur : déplacements, saut, sprint, endurance, armure initiale. |
-| [`weapons.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/weapons.json) | Caractéristiques des armes, munitions, dispersion, recul et réserves. |
-| [`enemies.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/enemies.json) | Types d'ennemis (normal, cracheur, élite, boss), points de vie, dégâts, vitesse. |
-| [`waves.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/waves.json) | Progression des vagues, mise à l'échelle des stats, paliers de boss et déblocage d'armes. |
-| [`items.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/items.json) | Objets au sol (soins, armures, munitions) et probabilités de drop par ennemi. |
-| [`boosts.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/boosts.json) | Bonus temporaires (vitesse, dégâts, munitions infinies, invincibilité, regen). |
-| [`settings.json`](file:///c:/Users/vivie/Documents/code/SlayZombie/engine/config/settings.json) | Réglages par défaut : audio, affichage, commandes clavier/souris, accessibilité. |
+| [`player.json`](player.json) | Statistiques du joueur : déplacements, saut, sprint, endurance, armure initiale. |
+| [`weapons.json`](weapons.json) | Caractéristiques des armes, munitions, dispersion, recul et réserves. |
+| [`enemies.json`](enemies.json) | Types d'ennemis (normal, cracheur, élite, boss), points de vie, dégâts, vitesse. |
+| [`waves.json`](waves.json) | Progression des vagues, mise à l'échelle des stats, paliers de boss et déblocage d'armes. |
+| [`items.json`](items.json) | Objets au sol (soins, armures, munitions) et probabilités de drop par ennemi. |
+| [`boosts.json`](boosts.json) | Bonus temporaires (vitesse, dégâts, munitions infinies, invincibilité, regen). |
+| [`settings.json`](settings.json) | Réglages par défaut : audio, affichage, commandes clavier/souris, accessibilité. |
 
 ---
 
