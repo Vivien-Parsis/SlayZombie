@@ -341,6 +341,7 @@ export class Enemy {
       // Tir de projectile lent esquivable si portée et cooldown prêts
       if (this.projectileCooldown <= 0 && dist <= this.config.projectileRange) {
         this.state = 'ATTACK';
+        this.animTimer = 0;
         this._setFrame(1, 0);
         enemies.fireSpitterProjectile(this, player);
         this.projectileCooldown = 1 / this.config.projectileFireRate;
@@ -373,7 +374,8 @@ export class Enemy {
     if (dist <= contactRange) {
       if (this.attackCooldown <= 0) {
         this.state = 'ATTACK';
-        this._setFrame(1, 1);
+        this.animTimer = 0;
+        this._setFrame(1, 0);
         player.takeDamage(this.config.damage * this.damageScale, mb);
         this.attackCooldown = 1 / this.config.attackRate;
       }
@@ -382,10 +384,11 @@ export class Enemy {
     // Animation (marche / attaque)
     this.animTimer += dt;
     if (this.state === 'ATTACK') {
-      // Animation d'attaque (0.3 s au total)
-      const attackFrame = Math.min(3, Math.floor((this.animTimer * 10) % 4));
+      // Animation d'attaque complète en 4 frames sur 0.4 s
+      const attackDuration = 0.4;
+      const attackFrame = Math.min(3, Math.floor((this.animTimer / attackDuration) * 4));
       this._setFrame(1, attackFrame);
-      if (this.animTimer > 0.35) {
+      if (this.animTimer >= attackDuration) {
         this.state = 'WALK';
         this.animTimer = 0;
       }

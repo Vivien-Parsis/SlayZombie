@@ -70,21 +70,21 @@ texture.colorSpace = THREE.SRGBColorSpace;
 ## 4. Spécification des Armes en vue FPS (64×64 px)
 
 - **Générateur dédié** : Les viewmodels 64×64 px des 5 armes et leurs icônes de profil HUD sont générés dans [`WeaponSprites.js`](../sprite/WeaponSprites.js) (`createWeaponViewmodelTexture`, `renderWeaponHudIcon`).
-- **Inspiration esthétique — Doom (1993) & Doom 2** :
-  - **Perspective 3/4 FPS rétro (Doom 1993 / Duke3D)** : Les armes adoptent la composition emblématique des sprites 2D des années 90 : l'avant-bras et la poignée entrent par le bas-droite de l'écran (`x: 36..62, y: 44..63`), et le canon/culasse s'étire horizontalement ou en diagonale vers le centre-gauche (`x: 14..36, y: 20..32`). Cela donne une vraie silhouette d'arme identifiable de profil/3/4 avec poignée, détente, glissière, chien et mires, sans jamais ressembler à un tuyau vertical pointé vers le ciel.
-  - **Prise en main à deux mains** : Mains gantées tactiques ou bandages crasseux visibles soutenant l'arme par en-dessous et sur les montants latéraux, respectant les postures emblématiques des FPS des années 90.
-  - **Éclairage directionnel & biseaux spéculaires** : Fort contraste 3-tons (ombres profondes `#120f0d`, carcasse `#23282e` / `#3d4650`, rehauts d'arête `#9ab0c8` et points blancs purs `#fffef8`).
+- **Inspiration esthétique — Doom (1993) & Doom 2 (Vue arrière axiale stricte)** :
+  - **Vue arrière orthographique pure (sans effet de perspective)** : Les armes sont dessinées pile de derrière dans l'axe du canon (`x = 32`), sans perspective fuyante ni profil 3/4. On distingue uniquement la face arrière de la culasse ou du boîtier, les organes de visée alignés dans l'axe, les éléments mécaniques latéraux et les mains du survivant.
+  - **Prise en main réaliste** : Mains gantées tactiques coquées ou bandages crasseux tachés de sang enserrant l'arme par l'arrière et les flancs, ancrées jusqu'au bord inférieur du canvas (`y = 63`).
+  - **Éclairage directionnel & biseaux spéculaires** : Fort contraste 3-tons (ombres profondes `#120f0d`, carcasse `#23282e` / `#3d4650`, rehauts d'arête `#9ab0c8` et points lumineux `#fffef8`).
   - **Détails par arme** :
-    - *Pétoire rouillée* (`rusty_pistol`) : Vue 3/4 post-apo avec canon de ferraille pointant vers l'avant-gauche, crosse vermoulue cerclée d'acier, chien extérieur armé, bandages sales tachés de sang séché et mire artisanale en clou courbé.
-    - *Pistolet 9mm* (`pistol`) : Hommage au Beretta 92FS de Doom (`PISGA0`), culasse bleuie horizontale détaillée avec biseau métallique supérieur, stries d'armement verticales, extracteur sur la fenêtre d'éjection, chien armé et mires 3-points blancs.
-    - *Fusil à pompe* (`shotgun`) : Hommage au Pump Shotgun de Doom 1 & 2 (`SHTGA0`), vue 3/4 diagonale partant du bas-droite vers le centre-gauche, main gauche sous la pompe en bois strié, double canon long, bande ventilée ajourée et grain d'orge en laiton étincelant.
-    - *Fusil d'assaut tactique* (`rifle`) : Hommage aux fusils d'assaut rétro, vue 3/4 combat avec boîte de culasse estampée, levier d'armement latéral, chargeur banane courbé gaucher, manchon thermique olive perforé d'évents et compensateur de bouche.
-    - *Lance-roquettes lourd* (`launcher`) : Hommage direct au Rocket Launcher de Doom (`MISGA0`), vue 3/4 imposante reposant sur l'épaule droite, énorme tube blindé avec ogive 84mm explosive chargée visible, poignées doubles, bandes de danger jaune/noir et bloc optique HUD cyan.
-- **Positionnement caméra** :
-  - Tir à la hanche (*hipfire*) : Décalé sur le flanc inférieur droit (`x = 0.24`, `y = -0.30`, `z = -0.60`).
-  - Visée épaulée (*ADS - Aim Down Sights*) : Centré au niveau du réticule (`x = 0.05`, `y = -0.27`, `z = -0.60`).
-- **Échelle d'affichage** : `SPRITE_SIZE = 0.55` dans le repère Three.js.
-- **Animation de recul** : Impulsion mécanique immédiate le long de l'axe Z (`kickZ = 0.1`) et rotation légère vers le haut (`kickY = 0.05`), suivie d'un amortissement exponentiel rapide (`decay = 14`).
+    - *Pétoire rouillée* (`rusty_pistol`) : Vue arrière de culasse octogonale en fonte rouillée, collier de plomberie boulonné sur les flancs, gros chien extérieur armé, cran de mire soudé encadrant un clou tordu, crosse en bois ligaturée au fil de fer et mains bandées.
+    - *Pistolet 9mm* (`pistol`) : Arrière de culasse chanfreinée en acier bleui, leviers de sûreté ambidextres, chien squelette armé, visée de combat 3-points blancs alignée et prise à deux mains gantées (posture Isosceles).
+    - *Fusil à pompe* (`shotgun`) : Large boîtier d'acier avec sûreté supérieure à témoin rouge, grain d'orge en laiton dans l'axe de la rampe, porte-cartouches latéral gauche exposant deux cartouches calibre 12, crosse en noyer à plaque caoutchouc et main gauche sous la pompe en bois strié.
+    - *Fusil d'assaut tactique* (`rifle`) : Hausse à œilleton circulaire protégée par deux oreilles d'acier, guidon central au tritium vert, large levier d'armement en T, poussoir d'aide au verrouillage à droite, ailettes de garde-main olive, crosse télescopique et base de chargeur.
+    - *Lance-roquettes lourd* (`launcher`) : Énorme collerette arrière octogonale blindée à 8 rivets, peinture rouille industrielle, pare-chocs latéraux à bandes de danger jaune/noir, culasse verrouillée avec amorce centrale armée, poignée supérieure et boîtier optique HUD cyan déporté à gauche.
+- **Positionnement caméra (centré style Doom 1/2)** :
+  - Tir au jugé (*hipfire*) : Centré en bas de l'écran (`x = 0`, `y = -0.32`, `z = -0.60`) avec balancement en U à la marche.
+  - Visée épaulée (*ADS - Aim Down Sights*) : Remonte progressivement vers le réticule (`x = 0`, `y = -0.23`, `z = -0.60`).
+- **Échelle d'affichage** : `SPRITE_SIZE = 0.58` dans le repère Three.js.
+- **Animation de recul** : Impulsion mécanique immédiate le long de l'axe Z (`kickZ = 0.08`) et recul vertical (`kickY = 0.055`), suivie d'un amortissement exponentiel rapide (`decay = 14`).
 
 ---
 
