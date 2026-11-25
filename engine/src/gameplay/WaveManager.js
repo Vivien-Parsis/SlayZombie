@@ -177,6 +177,12 @@ export class WaveManager extends Emitter {
 
     this.spawnQueue = queue;
 
+    // Déblocage d'une nouvelle arme toutes les N vagues (ex. vagues 10, 20, 30) dès l'entrée dans la vague
+    const unlockEvery = cfg.unlockEveryNWaves ?? 10;
+    const unlockedNow = this.wave > 0 && this.wave % unlockEvery === 0
+      ? this._tryUnlockNextWeapon(this.wave)
+      : false;
+
     this.emit('wavestart', {
       wave: this.wave,
       totalMobs: this.spawnQueue.length,
@@ -184,12 +190,14 @@ export class WaveManager extends Emitter {
     });
     this.game.emit('wave_start', { wave: this.wave, isBossWave });
 
-    if (isBossWave) {
-      const msg = this.i18n ? this.i18n.t('waves.bossApproaching', { wave: this.wave }) : `⚠️ VAGUE ${this.wave} : GOLIATH APPROCHE ! ⚠️`;
-      this._notify(msg, 4);
-    } else {
-      const msg = this.i18n ? this.i18n.t('waves.wave', { wave: this.wave }) : `VAGUE ${this.wave}`;
-      this._notify(msg, 2.5);
+    if (!unlockedNow) {
+      if (isBossWave) {
+        const msg = this.i18n ? this.i18n.t('waves.bossApproaching', { wave: this.wave }) : `⚠️ VAGUE ${this.wave} : GOLIATH APPROCHE ! ⚠️`;
+        this._notify(msg, 4);
+      } else {
+        const msg = this.i18n ? this.i18n.t('waves.wave', { wave: this.wave }) : `VAGUE ${this.wave}`;
+        this._notify(msg, 2.5);
+      }
     }
 
     this._updateUi();
@@ -261,12 +269,6 @@ export class WaveManager extends Emitter {
     this.emit('wavecomplete', { wave: clearedWave, score: this.score });
     this.game.emit('wave_complete', { wave: clearedWave, score: this.score });
 
-    // Vérification du déblocage d'arme (toutes les N vagues, ex. 10, 20, 30)
-    const unlockEvery = this.config.unlockEveryNWaves ?? 10;
-    if (clearedWave % unlockEvery === 0) {
-      this._tryUnlockNextWeapon(clearedWave);
-    }
-
     // Passage en pause / intermission
     this.state = 'INTERMISSION';
     this.intermissionTimer = this.config.waveDelay ?? 6;
@@ -275,6 +277,7 @@ export class WaveManager extends Emitter {
 
   /**
    * Tente de débloquer la prochaine arme verrouillée selon `unlockOrder`.
+   * @returns {boolean} `true` si une arme a été débloquée
    */
   _tryUnlockNextWeapon(wave) {
     const order = this.config.unlockOrder || ['shotgun', 'rifle', 'launcher'];
@@ -291,9 +294,11 @@ export class WaveManager extends Emitter {
         : `★ NOUVELLE ARME DÉBLOQUÉE : ${weaponName} ! ★`;
 
       this._notify(notif, 5);
-      this.emit('weaponunlocked', { id: nextWeaponId, wave, weapon: weaponCfg });
-      this.game.emit('weapon_unlocked', { id: nextWeaponId, wave });
+      this.emit('weaponunlocked', { id: nextWeaponId, weaponId: nextWeaponId, wave, weapon: weaponCfg });
+      this.game.emit('weapon_unlocked', { id: nextWeaponId, weaponId: nextWeaponId, wave });
+      return true;
     }
+    return false;
   }
 
   _onMobKilled({ type, headshot }) {

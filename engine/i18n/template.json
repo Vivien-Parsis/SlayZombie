@@ -7,6 +7,7 @@
     "play": "Play",
     "settings": "Settings",
     "quit": "Quit",
+    "quitWebHint": "You may now close this browser tab to exit the game.",
     "bestScore": "Best score: {score}",
     "resetBestScore": "Reset record",
     "sources": "Sources & Licenses",
@@ -18,7 +19,7 @@
       "aim": "Aim",
       "reload": "Reload",
       "switchWeapon": "Weapons",
-      "wheel": "Wheel / 1-4",
+      "wheel": "Wheel / 1-5",
       "pause": "Pause"
     }
   },
@@ -125,6 +126,18 @@
       "boost": "BOOST {name}!"
     }
   },
+  "ammo": {
+    "bullets": "BULLETS",
+    "shells": "SHELLS",
+    "rockets": "ROCKETS"
+  },
+  "boosts": {
+    "speed": "Speed",
+    "damage": "Damage",
+    "infiniteAmmo": "Infinite Ammo",
+    "invincibility": "Invincibility",
+    "regen": "Regeneration"
+  },
   "languages": {
     "fr": "Français",
     "en": "English"
@@ -170,7 +183,9 @@
     "preparation": "Preparation",
     "bossApproaching": "⚠️ WAVE {wave}: GOLIATH IS APPROACHING! ⚠️",
     "weaponUnlocked": "★ NEW WEAPON UNLOCKED: {weapon}! ★",
-    "intermission": "Next wave ({wave}) in {sec}s"
+    "intermission": "Next wave ({wave}) in {sec}s",
+    "remainingMobs": "Remaining mobs: {count}",
+    "remainingMob": "Remaining mob: {count}"
   },
   "subtitles": {
     "rusty_pistol": "Rusty pistol shot",

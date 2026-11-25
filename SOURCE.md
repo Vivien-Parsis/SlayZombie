@@ -1,6 +1,6 @@
 # Sources & licences
 
-Uniquement des ressources **CC0** ou **CC-BY** (jamais NC/ND).
+Uniquement des ressources **CC0**, **CC-BY** ou **SIL Open Font License 1.1** (100 % libres, sans aucune clause NC ni ND).
 Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » avec l'outil utilisé le cas échéant.
 
 ## Sprites
@@ -43,7 +43,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
-| Pixelify Sans | Stefie Justprince | [https://fonts.google.com/specimen/Pixelify+Sans](https://fonts.google.com/specimen/Pixelify+Sans) | SIL Open Font License 1.1 | Non |
+| Pixelify Sans | Stefie Justprince | [https://fonts.google.com/specimen/Pixelify+Sans](https://fonts.google.com/specimen/Pixelify+Sans) | SIL Open Font License 1.1 (Libre, sans clause NC/ND) | Non |
 
 ## Icône de l'application & Favicon
 

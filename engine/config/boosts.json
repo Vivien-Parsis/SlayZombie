@@ -8,10 +8,10 @@
     "boss": 1
   },
   "boosts": {
-    "speed": { "duration": 15, "weight": 3, "speedMultiplier": 1.1, "color": "#4fc3f7", "glyph": "S" },
-    "damage": { "duration": 15, "weight": 3, "damageMultiplier": 1.25, "color": "#ff7043", "glyph": "D" },
-    "infiniteAmmo": { "duration": 10, "weight": 2, "infiniteAmmo": true, "color": "#ffee58", "glyph": "A" },
-    "invincibility": { "duration": 8, "weight": 1, "invincible": true, "color": "#ce93d8", "glyph": "I" },
-    "regen": { "duration": 12, "weight": 3, "regenPerSecond": 5, "color": "#66bb6a", "glyph": "+" }
+    "speed": { "duration": 15, "weight": 3, "speedMultiplier": 1.1, "color": "#6bb7f5", "glyph": "S" },
+    "damage": { "duration": 15, "weight": 3, "damageMultiplier": 1.25, "color": "#e09b19", "glyph": "D" },
+    "infiniteAmmo": { "duration": 10, "weight": 2, "infiniteAmmo": true, "color": "#ffd23f", "glyph": "A" },
+    "invincibility": { "duration": 8, "weight": 1, "invincible": true, "color": "#b274db", "glyph": "I" },
+    "regen": { "duration": 12, "weight": 3, "regenPerSecond": 6, "color": "#36c968", "glyph": "+" }
   }
 }

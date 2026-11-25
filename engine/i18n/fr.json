@@ -4,6 +4,7 @@
     "play": "Jouer",
     "settings": "Paramètres",
     "quit": "Quitter",
+    "quitWebHint": "Vous pouvez fermer cet onglet pour quitter le jeu.",
     "bestScore": "Meilleur score : {score}",
     "resetBestScore": "Réinitialiser le record",
     "sources": "Sources & Licences",
@@ -15,7 +16,7 @@
       "aim": "Viser",
       "reload": "Recharger",
       "switchWeapon": "Armes",
-      "wheel": "Molette / 1-4",
+      "wheel": "Molette / 1-5",
       "pause": "Pause"
     }
   },
@@ -109,7 +110,7 @@
     "health": "VIE",
     "armor": "ARM",
     "stamina": "END",
-    "ammo": "MUN",
+    "ammo": "MUNITIONS",
     "score": "SCORE",
     "wave": "VAGUE",
     "reloading": "RECHARGEMENT...",
@@ -121,6 +122,18 @@
       "ammo": "+{amount} {type}",
       "boost": "BOOST {name} !"
     }
+  },
+  "ammo": {
+    "bullets": "BALLES",
+    "shells": "CARTOUCHES",
+    "rockets": "ROQUETTES"
+  },
+  "boosts": {
+    "speed": "Vitesse",
+    "damage": "Dégâts",
+    "infiniteAmmo": "Munitions ∞",
+    "invincibility": "Invincibilité",
+    "regen": "Régénération"
   },
   "languages": {
     "fr": "Français",

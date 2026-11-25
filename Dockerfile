@@ -3,11 +3,14 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Installation des dépendances
-COPY package*.json ./
-RUN npm install
+# Évite le téléchargement inutile du binaire lourd Electron lors du build purement Web
+ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 
-# Copie du code source et compilation
+# Installation déterministe des dépendances
+COPY package*.json ./
+RUN npm ci
+
+# Copie du code source (incluant SOURCE.md importé dans l'UI) et compilation
 COPY . .
 RUN npm run build
 

@@ -26,7 +26,7 @@ Tous ces fichiers sont lus et validés au lancement par le moteur (`ConfigLoader
 
 * **`moveSpeed`** : Vitesse de déplacement au sol (m/s).
 * **`sprintMultiplier`** : Multiplicateur de vitesse lors du sprint (ex: `1.5` pour +50%).
-* **`maxStamina` / `staminaDrainRate` / `staminaRegenRate`** : Jauge d'endurance et taux de régénération.
+* **`maxStamina` / `staminaDrain` / `staminaRegen` / `staminaRegenDelay` / `staminaResume`** : Jauge d'endurance, consommation au sprint, régénération et seuil de reprise après épuisement.
 * **`jumpHeight`** : Hauteur maximale du saut (m).
 * **`gravity`** : Force de gravité appliquée en l'air.
 * **`groundAcceleration` / `airControl`** : Réactivité des mouvements au sol et contrôle en l'air.
@@ -54,8 +54,7 @@ Définit chaque arme (`rusty_pistol`, `pistol`, `shotgun`, `rifle`, `launcher`) 
 
 ### 3. `enemies.json` (Bestiaire)
 
-Configure les 4 types d'ennemis (`no
-rmal`, `spitter`, `elite`, `boss`) :
+Configure les 4 types d'ennemis (`normal`, `spitter`, `elite`, `boss`) :
 
 * **`health`** : Points de vie de base.
 * **`speed`** : Vitesse de course (m/s).
@@ -93,7 +92,7 @@ rmal`, `spitter`, `elite`, `boss`) :
   * `speed` : Vitesse de déplacement accrue.
   * `damage` : Multiplicateur de dégâts sur toutes les armes.
   * `infiniteAmmo` : Munitions infinies sans rechargement pour toutes les armes.
-  * `invincible` : Immunité totale aux coups des monstres.
+  * `invincibility` : Immunité totale aux coups des monstres.
   * `regen` : Régénération continue des points de vie.
 * **`dropChance`** : Taux de drop global selon le type de monstre éliminé.
 

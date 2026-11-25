@@ -93,6 +93,7 @@ export class Weapons extends Emitter {
     this._rayDirty = true;
     this._worldMeshes = map.group.children.filter((o) => o.isMesh);
     this._raycaster = new THREE.Raycaster();
+    this._raycaster.layers.enable(1); // Inclut les colliders cylindriques des ennemis (layer 1)
     this._origin = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this._right = new THREE.Vector3();
@@ -319,6 +320,13 @@ export class Weapons extends Emitter {
 
   /** Premier impact le long du rayon (monde + cibles). */
   _cast(origin, dir, far) {
+    for (const t of this._targets) {
+      const m = t.mesh;
+      if (m && !m.matrixAutoUpdate) {
+        m.updateMatrix();
+        m.matrixWorld.copy(m.matrix);
+      }
+    }
     this._raycaster.set(origin, dir);
     this._raycaster.far = far;
     this._raycaster.camera = this.game.camera;

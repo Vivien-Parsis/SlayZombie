@@ -99,6 +99,12 @@ export class UIManager {
 
     this._buildHud();
     this._bindEvents();
+    this._updateI18nTexts();
+
+    // Restaure le mode plein écran sauvegardé si lancé dans Electron
+    if (window.electronAPI?.setFullscreen && game.settings.fullscreen) {
+      window.electronAPI.setFullscreen(true).catch(() => {});
+    }
 
     i18n.onChange(() => {
       this._updateI18nTexts();
@@ -170,13 +176,15 @@ export class UIManager {
           text = this.i18n ? this.i18n.t('hud.pickup.armor', { amount: item.amount }) : `+${item.amount} ARM`;
           color = '#40c4ff';
         } else if (item.kind === 'ammo') {
+          const ammoLabel = this.i18n ? this.i18n.t(`ammo.${item.ammoType}`) : item.ammoType.toUpperCase();
           text = this.i18n
-            ? this.i18n.t('hud.pickup.ammo', { amount: item.amount, type: item.ammoType.toUpperCase() })
-            : `+${item.amount} ${item.ammoType.toUpperCase()}`;
+            ? this.i18n.t('hud.pickup.ammo', { amount: item.amount, type: ammoLabel })
+            : `+${item.amount} ${ammoLabel}`;
           color = '#ffd54f';
         }
       } else if (type === 'boost' && boost) {
-        text = this.i18n ? this.i18n.t('hud.pickup.boost', { name: id.toUpperCase() }) : `BOOST ${id.toUpperCase()} !`;
+        const boostLabel = (this.i18n ? this.i18n.t(`boosts.${id}`) : id).toUpperCase();
+        text = this.i18n ? this.i18n.t('hud.pickup.boost', { name: boostLabel }) : `BOOST ${boostLabel} !`;
         color = boost.color || '#69f0ae';
       }
       if (text) this._spawnPickupToast(text, color);
@@ -200,7 +208,15 @@ export class UIManager {
     });
 
     document.addEventListener('fullscreenchange', () => {
-      this.game?.updateSettings({ fullscreen: !!document.fullscreenElement });
+      if (!window.electronAPI) {
+        this.game?.updateSettings({ fullscreen: !!document.fullscreenElement });
+        if (this.screen === 'settings') this.show('settings');
+      }
+    });
+
+    window.electronAPI?.onFullscreenChanged?.((isFs) => {
+      this.game?.updateSettings({ fullscreen: isFs });
+      if (this.screen === 'settings') this.show('settings');
     });
   }
 
@@ -266,10 +282,11 @@ export class UIManager {
     );
 
     // Indicateur de rechargement sous le viseur
+    this._reloadTextEl = h('div', { id: 'hud-crosshair-reload-text' }, this.i18n?.t('hud.reloading') ?? 'RECHARGEMENT...');
+    this._reloadFillEl = h('div', { id: 'hud-crosshair-reload-fill' });
     this._reloadIndicator = h('div', { id: 'hud-crosshair-reload' },
-      h('div', { id: 'hud-crosshair-reload-text' }, 'RECHARGEMENT...'),
-      h('div', { id: 'hud-crosshair-reload-bar' },
-        h('div', { id: 'hud-crosshair-reload-fill' })),
+      this._reloadTextEl,
+      h('div', { id: 'hud-crosshair-reload-bar' }, this._reloadFillEl),
     );
 
     // Indicateur de changement d'arme
@@ -295,56 +312,79 @@ export class UIManager {
   }
 
   _buildTopBarDom() {
+    this._scoreLabelEl = h('span', { id: 'hud-score-label' }, `${this.i18n?.t('hud.score') ?? 'SCORE'} :`);
+    this._scoreValEl = h('span', { id: 'hud-score-val' }, '0');
+    this._waveValEl = h('span', { id: 'hud-wave-val' }, this.i18n?.t('waves.preparation') ?? 'PRÉPARATION');
+    this._interValEl = h('div', { id: 'hud-intermission-val' });
+    this._fpsValEl = h('span', { id: 'hud-fps-val' }, `${this._currentFps} FPS`);
+    this._fpsBoxEl = h('div', { class: 'hud-panel', id: 'hud-fps-box' }, this._fpsValEl);
+
     this._topBar = h('div', { id: 'hud-top-bar' },
-      h('div', { class: 'hud-panel', id: 'hud-score-box' },
-        h('span', { id: 'hud-score-label' }, 'SCORE :'),
-        h('span', { id: 'hud-score-val' }, '0')),
+      h('div', { class: 'hud-panel', id: 'hud-score-box' }, this._scoreLabelEl, this._scoreValEl),
       h('div', { id: 'hud-wave-center' },
-        h('div', { class: 'hud-panel', id: 'hud-wave-box' },
-          h('span', { id: 'hud-wave-val' }, 'PRÉPARATION')),
-        h('div', { id: 'hud-intermission-val' })),
-      h('div', { class: 'hud-panel', id: 'hud-fps-box' },
-        h('span', { id: 'hud-fps-val' }, `${this._currentFps} FPS`)),
+        h('div', { class: 'hud-panel', id: 'hud-wave-box' }, this._waveValEl),
+        this._interValEl),
+      this._fpsBoxEl,
     );
     this._bannerEl = h('div', { id: 'hud-center-banner' });
     this.hud.append(this._topBar, this._bannerEl);
   }
 
   _buildBottomBarDom() {
-    // Panneau gauche : Santé, Armure, Endurance
+    // Panneau gauche : Santé, Armure, Endurance (références DOM mises en cache pour 60 FPS stables)
+    this._hpTagEl = h('span', { class: 'stat-tag' }, this.i18n?.t('hud.health') ?? 'VIE');
+    this._hpBarEl = h('div', { class: 'stat-bar-inner', id: 'hud-health-bar', style: 'width:100%' });
+    this._hpValEl = h('span', { class: 'stat-val', id: 'hud-health-val' }, '100');
+
+    this._armTagEl = h('span', { class: 'stat-tag' }, this.i18n?.t('hud.armor') ?? 'ARM');
+    this._armBarEl = h('div', { class: 'stat-bar-inner', id: 'hud-armor-bar', style: 'width:0%' });
+    this._armValEl = h('span', { class: 'stat-val', id: 'hud-armor-val' }, '0');
+
+    this._staTagEl = h('span', { class: 'stat-tag' }, this.i18n?.t('hud.stamina') ?? 'END');
+    this._staBarEl = h('div', { class: 'stat-bar-inner', id: 'hud-stamina-bar', style: 'width:100%' });
+    this._staValEl = h('span', { class: 'stat-val', id: 'hud-stamina-val' }, '100');
+
     const statsBox = h('div', { class: 'hud-panel', id: 'hud-player-stats' },
       h('div', { class: 'stat-line', id: 'hud-health-line' },
-        h('span', { class: 'stat-tag' }, 'PV'),
-        h('div', { class: 'stat-bar-outer' }, h('div', { class: 'stat-bar-inner', id: 'hud-health-bar', style: 'width:100%' })),
-        h('span', { class: 'stat-val', id: 'hud-health-val' }, '100')),
+        this._hpTagEl,
+        h('div', { class: 'stat-bar-outer' }, this._hpBarEl),
+        this._hpValEl),
       h('div', { class: 'stat-line', id: 'hud-armor-line' },
-        h('span', { class: 'stat-tag' }, 'ARM'),
-        h('div', { class: 'stat-bar-outer' }, h('div', { class: 'stat-bar-inner', id: 'hud-armor-bar', style: 'width:0%' })),
-        h('span', { class: 'stat-val', id: 'hud-armor-val' }, '0')),
+        this._armTagEl,
+        h('div', { class: 'stat-bar-outer' }, this._armBarEl),
+        this._armValEl),
       h('div', { class: 'stat-line', id: 'hud-stamina-line' },
-        h('span', { class: 'stat-tag' }, 'END'),
-        h('div', { class: 'stat-bar-outer' }, h('div', { class: 'stat-bar-inner', id: 'hud-stamina-bar', style: 'width:100%' })),
-        h('span', { class: 'stat-val', id: 'hud-stamina-val' }, '100')),
+        this._staTagEl,
+        h('div', { class: 'stat-bar-outer' }, this._staBarEl),
+        this._staValEl),
     );
 
     // Panneau central : Emplacement Arme
     this._weaponCanvas = h('canvas', { id: 'hud-weapon-canvas', width: 56, height: 36 });
+    this._weaponNameEl = h('span', { id: 'hud-weapon-name' }, '');
     const weaponSlot = h('div', { class: 'hud-panel', id: 'hud-weapon-slot' },
       h('div', { id: 'hud-weapon-icon-box' }, this._weaponCanvas),
-      h('span', { id: 'hud-weapon-name' }, 'PISTOLET'),
+      this._weaponNameEl,
     );
 
     // Panneau droit : Munitions
+    this._ammoLabelEl = h('span', { id: 'hud-ammo-label' }, this.i18n?.t('hud.ammo') ?? 'MUNITIONS');
+    this._ammoMagEl = h('span', { id: 'hud-ammo-mag' }, '12');
+    this._ammoSepEl = h('span', { id: 'hud-ammo-separator' }, '/');
+    this._ammoResEl = h('span', { id: 'hud-ammo-res' }, '48');
+    this._ammoInfEl = h('span', { id: 'hud-ammo-infinite' }, this.i18n?.t('hud.infinite') ?? '∞');
+
     const ammoBox = h('div', { class: 'hud-panel', id: 'hud-ammo-box' },
-      h('span', { id: 'hud-ammo-label' }, 'MUNITIONS'),
+      this._ammoLabelEl,
       h('div', { id: 'hud-ammo-display' },
-        h('span', { id: 'hud-ammo-mag' }, '12'),
-        h('span', { id: 'hud-ammo-separator' }, '/'),
-        h('span', { id: 'hud-ammo-res' }, '36'),
-        h('span', { id: 'hud-ammo-infinite' }, '∞'),
+        this._ammoMagEl,
+        this._ammoSepEl,
+        this._ammoResEl,
+        this._ammoInfEl,
       ),
     );
 
+    this._boostCardEls = new Map();
     this._bottomBar = h('div', { id: 'hud-bottom-bar' }, statsBox, weaponSlot, ammoBox);
     this.hud.append(this._bottomBar);
   }
@@ -384,8 +424,7 @@ export class UIManager {
     if (this.weapons.reloading) {
       this._reloadIndicator.style.opacity = '1';
       const pct = Math.round(this.weapons.reloadProgress * 100);
-      const fillEl = document.getElementById('hud-crosshair-reload-fill');
-      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (this._reloadFillEl) this._reloadFillEl.style.width = `${pct}%`;
     } else {
       this._reloadIndicator.style.opacity = '0';
     }
@@ -400,54 +439,44 @@ export class UIManager {
     }
   }
 
-  _updateBottomBar(dt) {
+  _updateBottomBar() {
     const { player, weapons } = this;
     if (!player || !weapons) return;
 
     // Santé
     const hp = Math.max(0, Math.ceil(player.health));
     const hpPct = Math.max(0, Math.min(100, (player.health / player.maxHealth) * 100));
-    const hpVal = document.getElementById('hud-health-val');
-    const hpBar = document.getElementById('hud-health-bar');
-    if (hpVal) hpVal.textContent = hp;
-    if (hpBar) hpBar.style.width = `${hpPct}%`;
+    if (this._hpValEl) this._hpValEl.textContent = String(hp);
+    if (this._hpBarEl) this._hpBarEl.style.width = `${hpPct}%`;
 
     // Armure
     const arm = Math.max(0, Math.ceil(player.armor));
     const armPct = Math.max(0, Math.min(100, (player.armor / player.maxArmor) * 100));
-    const armVal = document.getElementById('hud-armor-val');
-    const armBar = document.getElementById('hud-armor-bar');
-    if (armVal) armVal.textContent = arm;
-    if (armBar) armBar.style.width = `${armPct}%`;
+    if (this._armValEl) this._armValEl.textContent = String(arm);
+    if (this._armBarEl) this._armBarEl.style.width = `${armPct}%`;
 
     // Endurance
     const sta = Math.max(0, Math.ceil(player.stamina));
     const staPct = Math.max(0, Math.min(100, (player.stamina / player.cfg.maxStamina) * 100));
-    const staVal = document.getElementById('hud-stamina-val');
-    const staBar = document.getElementById('hud-stamina-bar');
-    if (staVal) staVal.textContent = sta;
-    if (staBar) staBar.style.width = `${staPct}%`;
+    if (this._staValEl) this._staValEl.textContent = String(sta);
+    if (this._staBarEl) this._staBarEl.style.width = `${staPct}%`;
 
     // Munitions
     const isInfinite = weapons.inventory.isInfinite(weapons.currentId);
-    const magVal = document.getElementById('hud-ammo-mag');
-    const resVal = document.getElementById('hud-ammo-res');
-    const sep = document.getElementById('hud-ammo-separator');
-    const inf = document.getElementById('hud-ammo-infinite');
+    const mag = String(weapons.inventory.magazine(weapons.currentId));
+    if (this._ammoMagEl) this._ammoMagEl.textContent = mag;
 
     if (isInfinite) {
-      if (magVal) magVal.textContent = weapons.inventory.magazine(weapons.currentId);
-      if (resVal) resVal.style.display = 'none';
-      if (sep) sep.style.display = 'inline';
-      if (inf) inf.style.display = 'inline-block';
+      if (this._ammoResEl) this._ammoResEl.style.display = 'none';
+      if (this._ammoSepEl) this._ammoSepEl.style.display = 'inline';
+      if (this._ammoInfEl) this._ammoInfEl.style.display = 'inline-block';
     } else {
-      if (magVal) magVal.textContent = weapons.inventory.magazine(weapons.currentId);
-      if (resVal) {
-        resVal.style.display = 'inline';
-        resVal.textContent = weapons.inventory.reserve(weapons.weapon.ammoType);
+      if (this._ammoResEl) {
+        this._ammoResEl.style.display = 'inline';
+        this._ammoResEl.textContent = String(weapons.inventory.reserve(weapons.weapon.ammoType));
       }
-      if (sep) sep.style.display = 'inline';
-      if (inf) inf.style.display = 'none';
+      if (this._ammoSepEl) this._ammoSepEl.style.display = 'inline';
+      if (this._ammoInfEl) this._ammoInfEl.style.display = 'none';
     }
   }
 
@@ -463,57 +492,51 @@ export class UIManager {
       this._fpsFrames = 0;
     }
 
-    const fpsBox = document.getElementById('hud-fps-box');
-    const fpsVal = document.getElementById('hud-fps-val');
     const showFps = this.game?.settings?.showFps ?? true;
-    if (fpsBox) {
-      fpsBox.style.display = showFps ? 'flex' : 'none';
+    if (this._fpsBoxEl) {
+      this._fpsBoxEl.style.display = showFps ? 'flex' : 'none';
     }
-    if (showFps && fpsVal) {
-      fpsVal.textContent = `${this._currentFps} FPS`;
+    if (showFps && this._fpsValEl) {
+      this._fpsValEl.textContent = `${this._currentFps} FPS`;
       if (this._currentFps >= 55) {
-        fpsVal.style.color = '#69f0ae';
+        this._fpsValEl.style.color = '#69f0ae';
       } else if (this._currentFps >= 30) {
-        fpsVal.style.color = '#ffd54f';
+        this._fpsValEl.style.color = '#ffd54f';
       } else {
-        fpsVal.style.color = '#ff5252';
+        this._fpsValEl.style.color = '#ff5252';
       }
     }
 
     // Score
-    const scoreVal = document.getElementById('hud-score-val');
-    if (scoreVal) scoreVal.textContent = this.waveManager.score;
+    if (this._scoreValEl) this._scoreValEl.textContent = String(this.waveManager.score);
 
     // Vague & Intermission
-    const waveVal = document.getElementById('hud-wave-val');
-    const interVal = document.getElementById('hud-intermission-val');
-
-    if (waveVal) {
+    if (this._waveValEl) {
       if (this.waveManager.wave === 0) {
-        waveVal.textContent = this.i18n ? this.i18n.t('waves.preparation') : 'PRÉPARATION';
+        this._waveValEl.textContent = this.i18n ? this.i18n.t('waves.preparation') : 'PRÉPARATION';
       } else {
-        waveVal.textContent = this.i18n
+        this._waveValEl.textContent = this.i18n
           ? this.i18n.t('waves.wave', { wave: this.waveManager.wave })
           : `VAGUE ${this.waveManager.wave}`;
       }
     }
 
-    if (interVal) {
+    if (this._interValEl) {
       if (this.waveManager.state === 'INTERMISSION' && this.waveManager.intermissionTimer > 0) {
         const sec = Math.ceil(this.waveManager.intermissionTimer);
         const next = this.waveManager.wave + 1;
-        interVal.textContent = this.i18n
+        this._interValEl.textContent = this.i18n
           ? this.i18n.t('waves.intermission', { wave: next, sec })
           : `Prochaine vague (${next}) dans ${sec}s`;
-        interVal.style.color = '#ffd54f';
+        this._interValEl.style.color = '#ffd54f';
       } else if (this.waveManager.state === 'ACTIVE') {
         const count = this.waveManager.remainingEnemies;
-        interVal.textContent = this.i18n
+        this._interValEl.textContent = this.i18n
           ? this.i18n.t(count <= 1 ? 'waves.remainingMob' : 'waves.remainingMobs', { count })
           : (count <= 1 ? `Mob restant : ${count}` : `Mobs restants : ${count}`);
-        interVal.style.color = count <= 3 ? '#ff5252' : '#ff9a55';
+        this._interValEl.style.color = count <= 3 ? '#ff5252' : '#ff9a55';
       } else {
-        interVal.textContent = '';
+        this._interValEl.textContent = '';
       }
     }
 
@@ -550,35 +573,43 @@ export class UIManager {
       }
     }
 
-    if (this.boosts.active.size === 0) {
-      this._boostsListEl.replaceChildren();
-      return;
+    // Nettoie les cartes des boosts expirés (zéro réallocation DOM/Canvas par frame)
+    for (const [id, entry] of this._boostCardEls.entries()) {
+      if (!this.boosts.active.has(id)) {
+        entry.root.remove();
+        this._boostCardEls.delete(id);
+      }
     }
 
-    const cards = [];
     for (const [id, data] of this.boosts.active.entries()) {
       const pct = Math.max(0, Math.min(100, (data.remaining / data.duration) * 100));
       const col = data.config.color || '#fff';
       const sec = Math.ceil(data.remaining);
-      const iconCanvas = h('canvas', { width: 20, height: 20, style: 'image-rendering: pixelated;' });
-      renderBoostHudIcon(iconCanvas, id, 20);
+      const label = (this.i18n ? this.i18n.t(`boosts.${id}`) : id).toUpperCase();
 
-      cards.push(
-        h('div', { class: 'boost-hud-card', style: `border-color: ${col};` },
-          h('div', {
-            style: `width:20px; height:20px; display:flex; align-items:center; justify-content:center;`,
-          }, iconCanvas),
+      let entry = this._boostCardEls.get(id);
+      if (!entry) {
+        const iconCanvas = h('canvas', { width: 20, height: 20, style: 'image-rendering: pixelated;' });
+        renderBoostHudIcon(iconCanvas, id, 20);
+        const nameEl = h('span', {}, label);
+        const secEl = h('span', { style: `color:${col}` }, `${sec}s`);
+        const fillEl = h('div', { style: `width:${pct}%; height:100%; background:${col};` });
+        const root = h('div', { class: 'boost-hud-card', style: `border-color: ${col};` },
+          h('div', { style: 'width:20px; height:20px; display:flex; align-items:center; justify-content:center;' }, iconCanvas),
           h('div', { style: 'display:flex; flex-direction:column; gap:2px; width:110px;' },
-            h('div', { style: 'display:flex; justify-content:space-between; font-size:11px; font-weight:bold; color:#fff;' },
-              h('span', {}, (this.i18n ? this.i18n.t(`boosts.${id}`) : id).toUpperCase()),
-              h('span', { style: `color:${col}` }, `${sec}s`)),
-            h('div', { style: 'width:100%; height:4px; background:#221111; overflow:hidden;' },
-              h('div', { style: `width:${pct}%; height:100%; background:${col};` })),
+            h('div', { style: 'display:flex; justify-content:space-between; font-size:11px; font-weight:bold; color:#fff;' }, nameEl, secEl),
+            h('div', { style: 'width:100%; height:4px; background:#221111; overflow:hidden;' }, fillEl),
           ),
-        ),
-      );
+        );
+        entry = { root, nameEl, secEl, fillEl };
+        this._boostCardEls.set(id, entry);
+        this._boostsListEl.append(root);
+      } else {
+        entry.nameEl.textContent = label;
+        entry.secEl.textContent = `${sec}s`;
+        entry.fillEl.style.width = `${pct}%`;
+      }
     }
-    this._boostsListEl.replaceChildren(...cards);
   }
 
   _updateDamageFx(dt) {
@@ -606,10 +637,9 @@ export class UIManager {
   _updateWeaponDisplay() {
     if (!this.weapons) return;
     renderWeaponHudIcon(this._weaponCanvas, this.weapons.currentId);
-    const nameEl = document.getElementById('hud-weapon-name');
-    if (nameEl) {
+    if (this._weaponNameEl) {
       const translated = this.i18n ? this.i18n.t(`weapons.${this.weapons.currentId}`) : this.weapons.currentId.toUpperCase();
-      nameEl.textContent = translated.toUpperCase();
+      this._weaponNameEl.textContent = translated.toUpperCase();
     }
   }
 
@@ -628,7 +658,38 @@ export class UIManager {
   }
 
   _updateI18nTexts() {
+    if (this.i18n) {
+      if (this._scoreLabelEl) this._scoreLabelEl.textContent = `${this.i18n.t('hud.score')} :`;
+      if (this._hpTagEl) this._hpTagEl.textContent = this.i18n.t('hud.health');
+      if (this._armTagEl) this._armTagEl.textContent = this.i18n.t('hud.armor');
+      if (this._staTagEl) this._staTagEl.textContent = this.i18n.t('hud.stamina');
+      if (this._ammoLabelEl) this._ammoLabelEl.textContent = this.i18n.t('hud.ammo');
+      if (this._ammoInfEl) this._ammoInfEl.textContent = this.i18n.t('hud.infinite');
+      if (this._reloadTextEl) this._reloadTextEl.textContent = this.i18n.t('hud.reloading');
+    }
     this._updateWeaponDisplay();
+  }
+
+  _quitApp() {
+    if (window.electronAPI?.quit) {
+      window.electronAPI.quit();
+      return;
+    }
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+    window.close();
+    // Sur navigateur web standard, window.close() est ignoré sur un onglet ouvert manuellement
+    setTimeout(() => {
+      if (!window.closed && this.screen === 'menu') {
+        const existing = this.container.querySelector('.quit-web-hint');
+        if (!existing) {
+          const hint = h('p', { class: 'hint quit-web-hint', style: 'color: var(--color-accent-hot); margin-top: 0.8rem;' },
+            this.i18n ? this.i18n.t('menu.quitWebHint') : 'Vous pouvez fermer cet onglet pour quitter.');
+          this.container.querySelector('.panel')?.append(hint);
+        }
+      }
+    }, 120);
   }
 
   showSubtitle(text, duration = 1.8) {
@@ -691,7 +752,7 @@ export class UIManager {
       h('div', { class: 'buttons' },
         this._button('menu.play', () => game.startGame(), 'btn-play'),
         this._button('menu.settings', () => this._openSettings('menu')),
-        this._button('menu.quit', () => window.close())),
+        this._button('menu.quit', () => this._quitApp(), 'btn-quit')),
       game.save.bestScore > 0 && h('div', { class: 'best-score-row' },
         h('p', { class: 'score-line' }, i18n.t('menu.bestScore', { score: game.save.bestScore })),
         h('button', {
@@ -841,11 +902,17 @@ export class UIManager {
       return h('div', { class: 'field' }, h('label', { for: id }, i18n.t(labelKey)), input, out);
     };
 
-    const isFullscreen = !!document.fullscreenElement || !!s.fullscreen;
+    const isFullscreen = window.electronAPI ? !!s.fullscreen : (!!document.fullscreenElement || !!s.fullscreen);
     const fsBtn = h('button', {
       type: 'button',
       class: `toggle-btn ${isFullscreen ? 'active' : ''}`,
-      onclick: () => {
+      onclick: async () => {
+        if (window.electronAPI?.toggleFullscreen) {
+          const next = await window.electronAPI.toggleFullscreen();
+          game.updateSettings({ fullscreen: next });
+          this.show('settings');
+          return;
+        }
         if (!document.fullscreenElement) {
           document.documentElement.requestFullscreen().catch(() => {});
         } else {

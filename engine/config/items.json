@@ -1,46 +1,46 @@
 {
-  "pickupRadius": 1.2,
+  "pickupRadius": 1.25,
   "lifetime": 30,
   "blinkTime": 5,
   "maxDrops": 60,
   "items": {
-    "medkit": { "kind": "heal", "amount": 10, "ammoType": "none", "color": "#e53935", "glyph": "+" },
-    "helmet": { "kind": "armor", "amount": 15, "ammoType": "none", "color": "#42a5f5", "glyph": "H" },
-    "vest": { "kind": "armor", "amount": 100, "ammoType": "none", "color": "#1e88e5", "glyph": "V" },
-    "ammo_bullets": { "kind": "ammo", "amount": 20, "ammoType": "bullets", "color": "#ffb300", "glyph": "B" },
-    "ammo_shells": { "kind": "ammo", "amount": 6, "ammoType": "shells", "color": "#ef6c00", "glyph": "S" },
-    "ammo_rockets": { "kind": "ammo", "amount": 2, "ammoType": "rockets", "color": "#8d6e63", "glyph": "R" }
+    "medkit": { "kind": "heal", "amount": 10, "ammoType": "none", "color": "#eb2828", "glyph": "+" },
+    "helmet": { "kind": "armor", "amount": 15, "ammoType": "none", "color": "#3e76a6", "glyph": "H" },
+    "vest": { "kind": "armor", "amount": 100, "ammoType": "none", "color": "#23425e", "glyph": "V" },
+    "ammo_bullets": { "kind": "ammo", "amount": 24, "ammoType": "bullets", "color": "#e09b19", "glyph": "B" },
+    "ammo_shells": { "kind": "ammo", "amount": 8, "ammoType": "shells", "color": "#c75516", "glyph": "S" },
+    "ammo_rockets": { "kind": "ammo", "amount": 2, "ammoType": "rockets", "color": "#cf6e38", "glyph": "R" }
   },
   "lootTables": {
     "normal": {
-      "dropChance": 0.3,
+      "dropChance": 0.35,
       "entries": [
-        { "item": "ammo_bullets", "weight": 40 },
-        { "item": "ammo_shells", "weight": 25 },
+        { "item": "ammo_bullets", "weight": 42 },
+        { "item": "ammo_shells", "weight": 24 },
         { "item": "ammo_rockets", "weight": 8 },
-        { "item": "medkit", "weight": 22 },
-        { "item": "helmet", "weight": 5 }
+        { "item": "medkit", "weight": 20 },
+        { "item": "helmet", "weight": 6 }
       ]
     },
     "spitter": {
-      "dropChance": 0.4,
+      "dropChance": 0.42,
       "entries": [
         { "item": "ammo_bullets", "weight": 35 },
-        { "item": "ammo_shells", "weight": 25 },
+        { "item": "ammo_shells", "weight": 24 },
         { "item": "ammo_rockets", "weight": 10 },
         { "item": "medkit", "weight": 25 },
-        { "item": "helmet", "weight": 5 }
+        { "item": "helmet", "weight": 6 }
       ]
     },
     "elite": {
       "dropChance": 0.85,
       "entries": [
-        { "item": "ammo_bullets", "weight": 30 },
-        { "item": "ammo_shells", "weight": 25 },
-        { "item": "ammo_rockets", "weight": 15 },
-        { "item": "medkit", "weight": 25 },
-        { "item": "helmet", "weight": 15 },
-        { "item": "vest", "weight": 4 }
+        { "item": "ammo_bullets", "weight": 28 },
+        { "item": "ammo_shells", "weight": 24 },
+        { "item": "ammo_rockets", "weight": 14 },
+        { "item": "medkit", "weight": 22 },
+        { "item": "helmet", "weight": 16 },
+        { "item": "vest", "weight": 5 }
       ]
     },
     "boss": {
