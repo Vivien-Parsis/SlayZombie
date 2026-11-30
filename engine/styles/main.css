@@ -150,8 +150,51 @@ body {
   color: var(--color-text-dim);
 }
 
+.menu-input-disclaimer {
+  margin-top: 1.25rem;
+  padding: 0.6rem 0.85rem;
+  background: rgba(32, 22, 18, 0.9);
+  border: 1px solid rgba(224, 98, 63, 0.45);
+  border-left: 3px solid var(--color-accent-hot);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #e6d5c3;
+  text-align: left;
+}
+
+.menu-input-disclaimer-icon {
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  color: var(--color-accent-hot);
+  line-height: 1;
+}
+
+.menu-input-disclaimer.is-warning {
+  background: rgba(68, 24, 18, 0.92);
+  border-color: #ff8a50;
+  border-left-color: #ffab40;
+  color: #fff3e0;
+  box-shadow: 0 0 12px rgba(224, 98, 63, 0.25);
+}
+
+.menu-input-disclaimer.is-warning .menu-input-disclaimer-icon {
+  color: #ffab40;
+}
+
+.menu-input-disclaimer.is-compact {
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.76rem;
+}
+
 .menu-controls-guide {
-  margin-top: 1.4rem;
+  margin-top: 0.75rem;
   padding: 0.8rem 1rem;
   background: rgba(18, 14, 12, 0.85);
   border: 1px solid rgba(80, 50, 40, 0.4);

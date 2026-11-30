@@ -68,6 +68,11 @@ export class UIManager {
     this._keyLabelOverrides = {};
     this._initKeyboardLayout();
 
+    // Détection de périphériques non supportés (tactile / manette)
+    this._touchUsed = false;
+    this._gamepadConnected = false;
+    this._initInputDeviceDetection();
+
     // Compteur FPS
     this._fpsAcc = 0;
     this._fpsFrames = 0;
@@ -83,6 +88,68 @@ export class UIManager {
         }
       }).catch(() => {});
     }
+  }
+
+  _initInputDeviceDetection() {
+    if (typeof window === 'undefined') return;
+
+    const checkGamepads = () => {
+      const pads = navigator.getGamepads?.() ?? [];
+      return Array.from(pads).some(Boolean);
+    };
+
+    this._gamepadConnected = checkGamepads();
+
+    const refreshIfMenu = () => {
+      if ((this.screen === 'menu' || this.screen === 'settings') && !this._listeningBinding) {
+        this.show(this.screen);
+      }
+    };
+
+    window.addEventListener('gamepadconnected', () => {
+      this._gamepadConnected = true;
+      if (this.game?.state === GameState.PLAYING && this.i18n) {
+        this._showBanner(this.i18n.t('menu.inputDisclaimerWarning'), 4);
+      }
+      refreshIfMenu();
+    });
+
+    window.addEventListener('gamepaddisconnected', () => {
+      this._gamepadConnected = checkGamepads();
+      refreshIfMenu();
+    });
+
+    window.addEventListener('touchstart', () => {
+      if (!this._touchUsed) {
+        this._touchUsed = true;
+        refreshIfMenu();
+      }
+    }, { passive: true });
+  }
+
+  _hasUnsupportedInputActive() {
+    if (this._touchUsed || this._gamepadConnected) return true;
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const coarsePrimary = window.matchMedia('(pointer: coarse)').matches;
+      const hasFinePointer = window.matchMedia('(any-pointer: fine)').matches;
+      if (coarsePrimary && !hasFinePointer) return true;
+    }
+    return false;
+  }
+
+  _buildInputDisclaimer(compact = false) {
+    const isWarning = this._hasUnsupportedInputActive();
+    const textKey = isWarning ? 'menu.inputDisclaimerWarning' : 'menu.inputDisclaimer';
+    const classes = [
+      'menu-input-disclaimer',
+      isWarning ? 'is-warning' : '',
+      compact ? 'is-compact' : '',
+    ].filter(Boolean).join(' ');
+
+    return h('div', { class: classes, role: 'note' },
+      h('span', { class: 'menu-input-disclaimer-icon', 'aria-hidden': 'true' }, isWarning ? '⚠' : '⌨'),
+      h('span', { class: 'menu-input-disclaimer-text' }, this.i18n.t(textKey)),
+    );
   }
 
   /**
@@ -760,6 +827,7 @@ export class UIManager {
           type: 'button',
           onclick: () => this._confirmResetBestScore(),
         }, i18n.t('menu.resetBestScore'))),
+      this._buildInputDisclaimer(),
       this._buildMenuControlsGuide(),
       h('div', { class: 'menu-sources-bar' },
         h('button', {
@@ -1008,6 +1076,7 @@ export class UIManager {
         min: 0.1, max: 3, step: 0.1, value: s.sensitivity,
         format: (v) => `x${v.toFixed(1)}`, onInput: (v) => game.updateSettings({ sensitivity: v }),
       }),
+      this._buildInputDisclaimer(true),
       h('h3', { style: 'margin-top:0.8rem; font-size:1rem; color:var(--color-accent-hot);' },
         i18n.t('settings.bindings.title')),
       h('div', { class: 'bindings-grid' }, ...bindingsList));

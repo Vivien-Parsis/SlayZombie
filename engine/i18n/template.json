@@ -11,6 +11,8 @@
     "bestScore": "Best score: {score}",
     "resetBestScore": "Reset record",
     "sources": "Sources & Licenses",
+    "inputDisclaimer": "Keyboard & mouse only — Touch and gamepad modes are not supported yet.",
+    "inputDisclaimerWarning": "Touchscreen or gamepad detected — This game only supports keyboard and mouse (touch and gamepad are not supported yet).",
     "controls": {
       "move": "Move",
       "jump": "Jump",

@@ -8,6 +8,8 @@
     "bestScore": "Meilleur score : {score}",
     "resetBestScore": "Réinitialiser le record",
     "sources": "Sources & Licences",
+    "inputDisclaimer": "Clavier & souris uniquement — Le mode tactile et la manette ne sont pas pris en charge pour l'instant.",
+    "inputDisclaimerWarning": "Écran tactile ou manette détecté — Le jeu fonctionne uniquement au clavier et à la souris (tactile et manette non supportés pour l'instant).",
     "controls": {
       "move": "Déplacement",
       "jump": "Saut",

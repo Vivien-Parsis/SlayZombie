@@ -25,6 +25,8 @@ Le dépôt est accompagné de guides spécialisés dans chaque sous-dossier :
 ## Fonctionnement du jeu
 
 ### 1. Contrôles & Déplacements
+> **Périphériques pris en charge (Disclaimer)** : **SlayZombie** se joue **exclusivement au clavier et à la souris**. Le mode tactile (smartphones / tablettes) et les manettes (*gamepads*) ne sont pas pris en charge pour l'instant — un bandeau d'avertissement dédié est affiché directement dans l'application (et mis en évidence si un écran tactile ou une manette est détecté).
+
 Le moteur prend nativement en charge les claviers **AZERTY (ZQSD)**, **QWERTY (WASD)** et les **touches fléchées**, avec redéfinition complète dans le menu *Paramètres › Contrôles* :
 
 | Action | Commande par défaut | Détail |
