@@ -1,6 +1,6 @@
 # Sources & licences
 
-Uniquement des ressources **CC0** ou **CC-BY** (jamais NC/ND).
+Uniquement des ressources **CC0**, **CC-BY** ou **SIL Open Font License 1.1** (100 % libres, sans aucune clause NC ni ND).
 Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » avec l'outil utilisé le cas échéant.
 
 ## Sprites
@@ -8,7 +8,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
 | Spritesheets zombies (Normal, Cracheur, Élite, Boss Goliath) | SlayZombie Engine | Interne (`engine/sprite/EnemySprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 256×192 px, frames 64×64 animées 4×3, Palette SZ-48) |
-| Sprites des armes en vue FPS (Pétoire rouillée, Pistolet 9mm, Fusil à pompe, Fusil d'assaut, Lance-roquettes avec mains) | SlayZombie Engine | Interne (`engine/sprite/WeaponSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, vue 3/4 Doom 1993/Doom 2, Palette SZ-48) |
+| Sprites des armes en vue FPS (Pétoire rouillée, Pistolet 9mm, Fusil à pompe, Fusil d'assaut, Lance-roquettes avec mains) | SlayZombie Engine | Interne (`engine/sprite/WeaponSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, vue arrière axiale orthographique centrée style Doom, Palette SZ-48) |
 | Icônes des armes pour le HUD (56×36 px) | SlayZombie Engine | Interne (`engine/sprite/WeaponSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 56×36 px, silhouettes profilées, Palette SZ-48) |
 | Items & Loots au sol (Soins, Casque, Gilet, Munitions) | SlayZombie Engine | Interne (`engine/sprite/ItemSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 32×32 px, Palette SZ-48) |
 | Boosts temporaires au sol & icônes HUD (Vitesse, Dégâts, Munitions infinies, Invincibilité, Régénération) | SlayZombie Engine | Interne (`engine/sprite/ItemSprites.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 32×32 px avec halo holographique, Palette SZ-48) |
@@ -43,7 +43,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 
 | Nom | Auteur | URL | Licence | Généré (outil) |
 | ----- | -------- | ----- | --------- | ---------------- |
-| Pixelify Sans | Stefie Justprince | [https://fonts.google.com/specimen/Pixelify+Sans](https://fonts.google.com/specimen/Pixelify+Sans) | SIL Open Font License 1.1 | Non |
+| Pixelify Sans | Stefie Justprince | [https://fonts.google.com/specimen/Pixelify+Sans](https://fonts.google.com/specimen/Pixelify+Sans) | SIL Open Font License 1.1 (Libre, sans clause NC/ND) | Non |
 
 ## Icône de l'application & Favicon
 

@@ -177,7 +177,7 @@ export class AudioManager {
   // ───────────────────────────── Sous-titres Sonores ─────────────────────────────
 
   _notifySubtitle(key, fallback) {
-    if (!this.game.settings.accessibility.soundSubtitles) return;
+    if (!this.game.settings.accessibility?.subtitles) return;
     const text = this.i18n ? this.i18n.t(`subtitles.${key}`) : fallback;
     if (this.ui?.showSubtitle) {
       this.ui.showSubtitle(text || fallback);
@@ -648,8 +648,8 @@ export class AudioManager {
       return;
     }
 
-    // Items de soin, armure, munitions
-    if (id.startsWith('heal')) {
+    // Items de soin (medkit), armure (helmet, vest), munitions (ammo_*)
+    if (id === 'medkit' || id.startsWith('heal')) {
       this._notifySubtitle('pickup_health', '[Soin ramassé]');
       const freqs = [440, 659.25];
       freqs.forEach((f, i) => {
@@ -664,7 +664,7 @@ export class AudioManager {
         osc.start(now + i * 0.07);
         osc.stop(now + i * 0.07 + 0.16);
       });
-    } else if (id.startsWith('armor') || id.startsWith('helmet')) {
+    } else if (id === 'vest' || id === 'helmet' || id.startsWith('armor')) {
       this._notifySubtitle('pickup_armor', '[Armure ramassée]');
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();

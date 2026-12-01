@@ -11,12 +11,12 @@ const WHEEL_COOLDOWN_S = 0.12;
 const FIRE_BUFFER_S = 0.12;
 /** Délai (s) entre deux « clic à vide ». */
 const EMPTY_CLICK_S = 0.3;
-/** Position du sprite d'arme dans le repère caméra. */
-const SPRITE_HIP = new THREE.Vector3(0.24, -0.3, -0.6);
-const SPRITE_AIM = new THREE.Vector3(0.05, -0.27, -0.6);
-const SPRITE_SIZE = 0.55;
-const SPRITE_KICK_Z = 0.1;
-const SPRITE_KICK_Y = 0.05;
+/** Position centrée style Doom 1/2 du sprite d'arme dans le repère caméra. */
+const SPRITE_HIP = new THREE.Vector3(0, -0.32, -0.6);
+const SPRITE_AIM = new THREE.Vector3(0, -0.23, -0.6);
+const SPRITE_SIZE = 0.58;
+const SPRITE_KICK_Z = 0.08;
+const SPRITE_KICK_Y = 0.055;
 const SPRITE_KICK_DECAY = 14;
 const ZOOM_SPEED = 12;
 const ROCKET_HIT_PUSHBACK = 0.05;
@@ -82,6 +82,9 @@ export class Weapons extends Emitter {
     this._prevReload = false;
     this._lastWheel = -Infinity;
     this._zoom = 1;
+    this._aimLerp = 0;
+    this._bobPhase = 0;
+    this._bobAmp = 0;
     this._kick = 0;
     this._displayId = this.currentId;
 
@@ -90,6 +93,7 @@ export class Weapons extends Emitter {
     this._rayDirty = true;
     this._worldMeshes = map.group.children.filter((o) => o.isMesh);
     this._raycaster = new THREE.Raycaster();
+    this._raycaster.layers.enable(1); // Inclut les colliders cylindriques des ennemis (layer 1)
     this._origin = new THREE.Vector3();
     this._dir = new THREE.Vector3();
     this._right = new THREE.Vector3();
@@ -219,6 +223,8 @@ export class Weapons extends Emitter {
     this._fireBuffer = 0;
     this.aiming = false;
     this.player.aiming = false;
+    this._aimLerp = 0;
+    this._bobAmp = 0;
     this._zoom = 1;
     this.game.setZoom(1);
   }
@@ -314,6 +320,13 @@ export class Weapons extends Emitter {
 
   /** Premier impact le long du rayon (monde + cibles). */
   _cast(origin, dir, far) {
+    for (const t of this._targets) {
+      const m = t.mesh;
+      if (m && !m.matrixAutoUpdate) {
+        m.updateMatrix();
+        m.matrixWorld.copy(m.matrix);
+      }
+    }
     this._raycaster.set(origin, dir);
     this._raycaster.far = far;
     this._raycaster.camera = this.game.camera;
@@ -740,9 +753,35 @@ export class Weapons extends Emitter {
   }
 
   _updateSprite(dt) {
-    const { sprite, config } = this;
-    const aim = this.aiming ? 1 : 0;
-    const base = SPRITE_HIP.clone().lerp(SPRITE_AIM, aim);
+    const { sprite, config, player } = this;
+    const targetAim = this.aiming ? 1 : 0;
+    this._aimLerp += (targetAim - this._aimLerp) * Math.min(1, dt * ZOOM_SPEED);
+
+    const baseX = SPRITE_HIP.x + (SPRITE_AIM.x - SPRITE_HIP.x) * this._aimLerp;
+    let baseY = SPRITE_HIP.y + (SPRITE_AIM.y - SPRITE_HIP.y) * this._aimLerp;
+    const baseZ = SPRITE_HIP.z + (SPRITE_AIM.z - SPRITE_HIP.z) * this._aimLerp;
+
+    // Garantit que le bas du sprite (y = 63) reste ancré au bord inférieur même à grand FOV
+    const halfFrustumH = Math.abs(baseZ) * Math.tan((this.game.camera.fov * DEG) * 0.5);
+    const maxAnchoredY = -halfFrustumH + SPRITE_SIZE * 0.5 - 0.004;
+    if (baseY > maxAnchoredY) baseY = maxAnchoredY;
+
+    // Balancement d'arme en U style Doom lors de la marche (désactivé par l'option d'accessibilité)
+    let bobX = 0;
+    let bobY = 0;
+    if (!this.game.settings.accessibility.disableViewBob) {
+      const horizSpeed = Math.hypot(player.vx, player.vz);
+      const movingGround = player.body.onGround && horizSpeed > 0.4;
+      const targetBob = movingGround ? Math.min(1, horizSpeed / Math.max(1, player.cfg.moveSpeed)) * (1 - this._aimLerp * 0.75) : 0;
+      this._bobAmp += (targetBob - this._bobAmp) * Math.min(1, dt * 10);
+      if (movingGround) {
+        this._bobPhase += dt * (player.sprinting ? 11 : 7.5);
+      }
+      bobX = Math.sin(this._bobPhase) * 0.022 * this._bobAmp;
+      bobY = -Math.abs(Math.cos(this._bobPhase)) * 0.018 * this._bobAmp;
+    } else {
+      this._bobAmp = 0;
+    }
 
     // Descente/remontée lors d'un changement d'arme ; l'arme affichée change au point bas
     let dip = 0;
@@ -751,12 +790,16 @@ export class Weapons extends Emitter {
       dip += Math.sin(p * Math.PI) * 0.5;
       if (p >= 0.5 && this._displayId !== this.currentId) this._displayId = this.currentId;
     }
-    if (this._reloading) dip += Math.sin(this.reloadProgress * Math.PI) * 0.22;
+    if (this._reloading) dip += Math.sin(this.reloadProgress * Math.PI) * 0.28;
 
     if (sprite.material.map !== this._textures[this._displayId]) this._applySprite(this._displayId);
 
-    sprite.position.set(base.x, base.y - dip - this._kick * SPRITE_KICK_Y, base.z + this._kick * SPRITE_KICK_Z);
-    sprite.material.rotation = this._reloading ? Math.sin(this.reloadProgress * Math.PI) * 0.35 : 0;
+    sprite.position.set(
+      baseX + bobX,
+      baseY + bobY - dip - this._kick * SPRITE_KICK_Y,
+      baseZ + this._kick * SPRITE_KICK_Z,
+    );
+    sprite.material.rotation = this._reloading ? Math.sin(this.reloadProgress * Math.PI) * 0.2 : 0;
   }
 
   /**

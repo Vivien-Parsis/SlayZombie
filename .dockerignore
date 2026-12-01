@@ -8,5 +8,4 @@ Dockerfile
 .dockerignore
 README.md
 PROJECT.md
-source.md
 *.log

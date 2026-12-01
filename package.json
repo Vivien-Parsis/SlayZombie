@@ -1,7 +1,9 @@
 {
   "name": "slayzombie",
-  "version": "0.1.0",
-  "description": "un jeu de tir a la 1ere personne en 3d avec des graphisme de sprites en 2d",
+  "version": "1.0.0",
+  "description": "FPS rétro post-apocalyptique en 3D et sprites pixel art 2D inspiré de Doom (1 & 2)",
+  "author": "Vivien Parsis",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
   "main": "electron-main.js",
@@ -14,9 +16,6 @@
     "electron-builder": "^26.15.3",
     "vite": "^8.3.4"
   },
-  "allowScripts": {
-    "electron-winstaller@5.4.0": true
-  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -24,20 +23,32 @@
     "electron": "vite build && electron .",
     "electron:start": "electron .",
     "electron:dev": "electron . --dev",
-    "electron:build": "vite build && electron-builder --win",
+    "electron:build": "vite build && electron-builder --win portable",
     "icons": "node scripts/generate-icons.js"
   },
   "build": {
     "appId": "com.slayzombie.app",
+    "productName": "SlayZombie",
     "directories": {
-      "buildResources": "public"
+      "buildResources": "public",
+      "output": "release"
     },
+    "files": [
+      "dist/**/*",
+      "electron-main.js",
+      "electron-preload.cjs",
+      "public/icon.ico",
+      "public/icon.png",
+      "package.json"
+    ],
     "win": {
       "icon": "public/icon.ico",
       "target": [
-        "portable",
-        "nsis"
+        "portable"
       ]
+    },
+    "portable": {
+      "artifactName": "SlayZombie-${version}-Portable.${ext}"
     }
   }
 }

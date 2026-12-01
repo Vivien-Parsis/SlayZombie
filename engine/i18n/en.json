@@ -4,9 +4,12 @@
     "play": "Play",
     "settings": "Settings",
     "quit": "Quit",
+    "quitWebHint": "You may now close this browser tab to exit the game.",
     "bestScore": "Best score: {score}",
     "resetBestScore": "Reset record",
     "sources": "Sources & Licenses",
+    "inputDisclaimer": "Keyboard & mouse only — Touch and gamepad modes are not supported yet.",
+    "inputDisclaimerWarning": "Touchscreen or gamepad detected — This game only supports keyboard and mouse (touch and gamepad are not supported yet).",
     "controls": {
       "move": "Move",
       "jump": "Jump",
@@ -15,7 +18,7 @@
       "aim": "Aim",
       "reload": "Reload",
       "switchWeapon": "Weapons",
-      "wheel": "Wheel / 1-4",
+      "wheel": "Wheel / 1-5",
       "pause": "Pause"
     }
   },
@@ -122,6 +125,18 @@
       "boost": "BOOST {name}!"
     }
   },
+  "ammo": {
+    "bullets": "BULLETS",
+    "shells": "SHELLS",
+    "rockets": "ROCKETS"
+  },
+  "boosts": {
+    "speed": "Speed",
+    "damage": "Damage",
+    "infiniteAmmo": "Infinite Ammo",
+    "invincibility": "Invincibility",
+    "regen": "Regeneration"
+  },
   "languages": {
     "fr": "Français",
     "en": "English"
@@ -192,4 +207,3 @@
     "player_damage": "Player hurt!"
   }
 }
-

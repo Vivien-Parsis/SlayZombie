@@ -83,6 +83,7 @@ SlayZombie/
 ├── package-lock.json          # Verrouillage exact des versions des dépendances npm
 ├── vite.config.js             # Configuration de Vite pour le bundling
 ├── electron-main.js           # Script principal d'Electron pour l'app de bureau
+├── electron-preload.cjs       # Pont IPC sécurisé (contextBridge) pour plein écran et fermeture
 ├── index.html                 # Point d'entrée HTML de l'application
 ├── README.md                  # Guide de lancement et de build (Web & Electron)
 ├── PROJECT.md                 # Spécifications et documentation du projet
@@ -125,7 +126,8 @@ SlayZombie/
     │   ├── index.js           # Point d'entrée et réexport central des générateurs de sprites
     │   ├── EnemySprites.js    # Générateur procédural pixel art des spritesheets d'animation et projectiles (SZ-48)
     │   ├── WeaponSprites.js   # Générateur procédural pixel art des viewmodels d'armes (64×64) et icônes HUD (56×36)
-    │   └── ItemSprites.js     # Générateur procédural pixel art des items au sol (32×32) et boosts (32×32 / HUD)
+    │   ├── ItemSprites.js     # Générateur procédural pixel art des items au sol (32×32) et boosts (32×32 / HUD)
+    │   └── WorldTextures.js   # Générateur procédural des textures seamless 64×64 (murs, caisses, béton, sol, plafond)
     ├── src/
     │   ├── main.js            # Point d'entrée JavaScript et instanciation du jeu
     │   ├── core/              # Noyau du moteur, indépendant du gameplay
@@ -273,13 +275,13 @@ SlayZombie/
 
 ### Phase 9 — Packaging, déploiement & équilibrage
 
-- [ ] `electron-main.js` : fenêtre, plein écran, bouton Quitter fonctionnel
-- [ ] `npm run electron:build` : génération de l'exécutable Windows (app portable, pas d'installateur)
-- [ ] Test de l'image Docker (`docker build` / `docker run`)
-- [ ] Équilibrage via les JSON (armes, mobs, vagues, boosts, déblocage d'armes toutes les 10 vagues, dispersion et recul des armes)
-- [ ] Validation de l'objectif de performance : 60 FPS avec 50 mobs actifs (web et Electron)
-- [ ] Vérification finale des licences dans `SOURCE.md` et de la complétude des traductions `fr.json` / `en.json`
-- [ ] Mettre a jour le README.md. Clarifier l'usage de l'ia pour coder. Detailler plus la configuration. Fonctionement du jeu; Mettre lien vers les autres readme.md . rajouter la structure de dossier de project.md
+- [x] `electron-main.js` : fenêtre, plein écran, bouton Quitter fonctionnel
+- [x] `npm run electron:build` : génération de l'exécutable Windows (app portable, pas d'installateur)
+- [ ] Test de l'image Docker (`docker build` / `docker run`) *(Dockerfile & `.dockerignore` corrigés et prêts ; Docker Desktop non installé sur ce poste)*
+- [x] Équilibrage via les JSON (armes, mobs, vagues, boosts, déblocage d'armes toutes les 10 vagues, dispersion et recul des armes)
+- [x] Validation de l'objectif de performance : 60 FPS avec 50 mobs actifs (web et Electron)
+- [x] Vérification finale des licences dans `SOURCE.md` et de la complétude des traductions `fr.json` / `en.json`
+- [x] Mettre a jour le README.md. Clarifier l'usage de l'ia pour coder. Detailler plus la configuration. Fonctionement du jeu; Mettre lien vers les autres readme.md . rajouter la structure de dossier de project.md
 
 ### Phase 10 — Évolutions futures
 

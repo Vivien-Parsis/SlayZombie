@@ -17,7 +17,7 @@
   },
   "elite": {
     "startWave": 5,
-    "baseShare": 0.05,
+    "baseShare": 0.06,
     "sharePerWave": 0.01,
     "maxShare": 0.3
   },
@@ -36,8 +36,8 @@
   ],
   "score": {
     "mob": 10,
-    "elite": 25,
-    "boss": 75,
+    "elite": 50,
+    "boss": 200,
     "headshot": 25,
     "wave": 100
   }

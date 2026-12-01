@@ -4,9 +4,12 @@
     "play": "Jouer",
     "settings": "Paramètres",
     "quit": "Quitter",
+    "quitWebHint": "Vous pouvez fermer cet onglet pour quitter le jeu.",
     "bestScore": "Meilleur score : {score}",
     "resetBestScore": "Réinitialiser le record",
     "sources": "Sources & Licences",
+    "inputDisclaimer": "Clavier & souris uniquement — Le mode tactile et la manette ne sont pas pris en charge pour l'instant.",
+    "inputDisclaimerWarning": "Écran tactile ou manette détecté — Le jeu fonctionne uniquement au clavier et à la souris (tactile et manette non supportés pour l'instant).",
     "controls": {
       "move": "Déplacement",
       "jump": "Saut",
@@ -15,7 +18,7 @@
       "aim": "Viser",
       "reload": "Recharger",
       "switchWeapon": "Armes",
-      "wheel": "Molette / 1-4",
+      "wheel": "Molette / 1-5",
       "pause": "Pause"
     }
   },
@@ -109,7 +112,7 @@
     "health": "VIE",
     "armor": "ARM",
     "stamina": "END",
-    "ammo": "MUN",
+    "ammo": "MUNITIONS",
     "score": "SCORE",
     "wave": "VAGUE",
     "reloading": "RECHARGEMENT...",
@@ -121,6 +124,18 @@
       "ammo": "+{amount} {type}",
       "boost": "BOOST {name} !"
     }
+  },
+  "ammo": {
+    "bullets": "BALLES",
+    "shells": "CARTOUCHES",
+    "rockets": "ROQUETTES"
+  },
+  "boosts": {
+    "speed": "Vitesse",
+    "damage": "Dégâts",
+    "infiniteAmmo": "Munitions ∞",
+    "invincibility": "Invincibilité",
+    "regen": "Régénération"
   },
   "languages": {
     "fr": "Français",

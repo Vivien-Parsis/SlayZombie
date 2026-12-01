@@ -131,18 +131,23 @@ function bootstrap() {
     drops.on('pickup', ({ type, id }) => {
       const pos = new THREE.Vector3(player.body.x, player.body.y + 0.4, player.body.z);
       fx.spawnPickupEffect(pos, type, id);
-      audio.playPickup(type, id);
+      if (type !== 'boost') {
+        audio.playPickup(type, id);
+      }
     });
 
     boosts.on('activated', ({ id }) => {
+      audio.playBoostStart(id);
+    });
+    boosts.on('refreshed', ({ id }) => {
       audio.playBoostStart(id);
     });
     boosts.on('expired', ({ id }) => {
       audio.playBoostEnd(id);
     });
 
-    waveManager.on('weaponunlocked', ({ weaponId }) => {
-      audio.playWeaponUnlocked(weaponId);
+    waveManager.on('weaponunlocked', ({ id, weaponId }) => {
+      audio.playWeaponUnlocked(id ?? weaponId);
     });
 
     game.on('update', (dt) => {

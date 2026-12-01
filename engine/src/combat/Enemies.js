@@ -18,7 +18,7 @@ export class Enemy {
    * @param {import('../core/Game.js').Game} options.game
    * @param {import('./Weapons.js').Weapons} [options.weapons]
    */
-  constructor({ type, config, baseTexture, game, weapons }) {
+  constructor({ type, config, baseTexture, colliderGeo, colliderMat, game, weapons }) {
     this.type = type;
     this.config = config;
     this.game = game;
@@ -70,15 +70,12 @@ export class Enemy {
     this.sprite.scale.set(aspect, config.height, 1);
     this.sprite.userData.target = this;
 
-    // Collider 3D cylindrique pour le raycast des tirs (aligné sur la hitbox 3D)
-    const colliderGeo = new THREE.CylinderGeometry(config.radius, config.radius, config.height, 10);
-    const colliderMat = new THREE.MeshBasicMaterial({
-      colorWrite: false,
-      depthWrite: false,
-      transparent: true,
-      opacity: 0,
-    });
-    this.colliderMesh = new THREE.Mesh(colliderGeo, colliderMat);
+    // Collider 3D cylindrique partagé sur le layer 1 (ignoré par le rendu caméra, testé uniquement par Raycaster)
+    const geo = colliderGeo || new THREE.CylinderGeometry(config.radius, config.radius, config.height, 8);
+    const mat = colliderMat || new THREE.MeshBasicMaterial();
+    this.colliderMesh = new THREE.Mesh(geo, mat);
+    this.colliderMesh.layers.set(1);
+    this.colliderMesh.matrixAutoUpdate = false;
     this.colliderMesh.userData.target = this;
     this.mesh = this.colliderMesh; // Utilisé par weapons.addTarget pour le raycast
     this.hitRadius = config.radius * 1.5;
@@ -133,8 +130,6 @@ export class Enemy {
     const cy = this.body.y + this.config.height / 2;
     this.sprite.position.set(this.body.x, cy, this.body.z);
     this.colliderMesh.position.set(this.body.x, cy, this.body.z);
-    this.colliderMesh.updateMatrixWorld(true);
-    this.sprite.updateMatrixWorld(true);
   }
 
   /**
@@ -341,6 +336,7 @@ export class Enemy {
       // Tir de projectile lent esquivable si portée et cooldown prêts
       if (this.projectileCooldown <= 0 && dist <= this.config.projectileRange) {
         this.state = 'ATTACK';
+        this.animTimer = 0;
         this._setFrame(1, 0);
         enemies.fireSpitterProjectile(this, player);
         this.projectileCooldown = 1 / this.config.projectileFireRate;
@@ -373,7 +369,8 @@ export class Enemy {
     if (dist <= contactRange) {
       if (this.attackCooldown <= 0) {
         this.state = 'ATTACK';
-        this._setFrame(1, 1);
+        this.animTimer = 0;
+        this._setFrame(1, 0);
         player.takeDamage(this.config.damage * this.damageScale, mb);
         this.attackCooldown = 1 / this.config.attackRate;
       }
@@ -382,10 +379,11 @@ export class Enemy {
     // Animation (marche / attaque)
     this.animTimer += dt;
     if (this.state === 'ATTACK') {
-      // Animation d'attaque (0.3 s au total)
-      const attackFrame = Math.min(3, Math.floor((this.animTimer * 10) % 4));
+      // Animation d'attaque complète en 4 frames sur 0.4 s
+      const attackDuration = 0.4;
+      const attackFrame = Math.min(3, Math.floor((this.animTimer / attackDuration) * 4));
       this._setFrame(1, attackFrame);
-      if (this.animTimer > 0.35) {
+      if (this.animTimer >= attackDuration) {
         this.state = 'WALK';
         this.animTimer = 0;
       }
@@ -431,31 +429,40 @@ export class Enemies extends Emitter {
     };
     this._acidTexture = createAcidTexture();
 
-    // Pool de mobs par type
+    // Géométries et matériau de collision partagés (zéro duplication GPU, 0 draw call sur layer 1)
+    this._sharedColliderMat = new THREE.MeshBasicMaterial();
+    this._sharedColliderGeos = {};
+    const poolSizes = { normal: 32, spitter: 12, elite: 12, boss: 2 };
+
+    // Pool de mobs pré-alloué par type (garantit 60 FPS stables jusqu'à 50 mobs actifs sans GC)
     this._mobPools = new Map();
     for (const type of ['normal', 'spitter', 'elite', 'boss']) {
+      const cfg = this.config[type];
+      const geo = new THREE.CylinderGeometry(cfg.radius, cfg.radius, cfg.height, 8);
+      this._sharedColliderGeos[type] = geo;
+
       this._mobPools.set(
         type,
         new ObjectPool({
           create: () =>
             new Enemy({
               type,
-              config: this.config[type],
+              config: cfg,
               baseTexture: this._textures[type],
+              colliderGeo: geo,
+              colliderMat: this._sharedColliderMat,
               game,
               weapons,
             }),
           onAcquire: (mob) => {
             game.scene.add(mob.sprite);
-            game.scene.add(mob.colliderMesh);
             weapons.addTarget(mob);
           },
           onRelease: (mob) => {
             game.scene.remove(mob.sprite);
-            game.scene.remove(mob.colliderMesh);
             weapons.removeTarget(mob);
           },
-          size: 8,
+          size: poolSizes[type],
         }),
       );
     }
@@ -590,16 +597,19 @@ export class Enemies extends Emitter {
     // Résolution des collisions mobs ↔ mobs (évite l'empilement)
     physics.resolveMobMobCollisions(this.activeMobs);
 
-    // Râle aléatoire de monstre proche
+    // Râle aléatoire de monstre proche (sans allocation de tableau)
     this._groanTimer = (this._groanTimer ?? 3.0) - dt;
     if (this._groanTimer <= 0 && this.activeMobs.length > 0) {
       this._groanTimer = 2.5 + Math.random() * 4.0;
-      const candidates = this.activeMobs.filter((m) => m.isAlive);
-      if (candidates.length > 0) {
-        const mob = candidates[Math.floor(Math.random() * candidates.length)];
-        const pos = { x: mob.body.x, y: mob.body.y, z: mob.body.z };
-        this.emit('mob_groan', { position: pos, type: mob.type });
-        this.game.emit('mob_groan', { position: pos, type: mob.type });
+      const startIdx = Math.floor(Math.random() * this.activeMobs.length);
+      for (let k = 0; k < this.activeMobs.length; k++) {
+        const mob = this.activeMobs[(startIdx + k) % this.activeMobs.length];
+        if (mob.isAlive) {
+          const pos = { x: mob.body.x, y: mob.body.y, z: mob.body.z };
+          this.emit('mob_groan', { position: pos, type: mob.type });
+          this.game.emit('mob_groan', { position: pos, type: mob.type });
+          break;
+        }
       }
     }
 
@@ -651,7 +661,11 @@ export class Enemies extends Emitter {
         }
       }
 
-      this.emit('spitter_trail', { position: p.position });
+      u.trailTimer = (u.trailTimer ?? 0) - dt;
+      if (u.trailTimer <= 0) {
+        u.trailTimer = 0.04;
+        this.emit('spitter_trail', { position: p.position });
+      }
     });
   }
 
