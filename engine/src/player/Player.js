@@ -91,6 +91,12 @@ export class Player extends Emitter {
     this.enemies = enemies;
   }
 
+  /** Met à jour la carte active et replace le joueur à son nouveau point de départ. */
+  setMap(map) {
+    this.map = map;
+    this.reset();
+  }
+
   get isAlive() {
     return this.health > 0;
   }

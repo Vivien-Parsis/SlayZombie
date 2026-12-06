@@ -20,6 +20,11 @@ export class Physics {
     this.map = map;
   }
 
+  /** Change la carte active utilisée pour les collisions. */
+  setMap(map) {
+    this.map = map;
+  }
+
   /** Hauteur du sol le plus haut sous l'empreinte (x ± r, z ± r). Les murs hauts sont exclus. */
   groundHeight(x, z, radius) {
     const { map } = this;
@@ -33,7 +38,7 @@ export class Physics {
       for (let c = c0; c <= c1; c++) {
         const h = map.heightAtCell(c, r);
         // Les murs (hauteur >= wallHeight) sont infranchissables et ne constituent pas un sol
-        if (h < map.wallHeight && h > ground) ground = h;
+        if (h < map.wallHeight - 1e-6 && h > ground) ground = h;
       }
     }
     return ground;
@@ -61,7 +66,7 @@ export class Physics {
 
       for (let row = r0; row <= r1; row++) {
         for (let col = c0; col <= c1; col++) {
-          if (map.heightAtCell(col, row) >= map.wallHeight) {
+          if (map.heightAtCell(col, row) >= map.wallHeight - 1e-6) {
             const minX = col * cs;
             const maxX = minX + cs;
             const minZ = row * cs;

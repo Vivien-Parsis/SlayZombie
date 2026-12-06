@@ -6,7 +6,10 @@ Ce dossier contient les fichiers de configuration JSON définissant les arènes 
 
 ## 📁 Fichiers disponibles
 
-- `arena1.json` : Carte officielle par défaut.
+- `arena1.json` : **Complexe H** (`22×38`) — Entrepôt industriel symétrique en H.
+- `arena2_semicircle.json` : **Hémicycle Oméga** (`25×42`) — Amphithéâtre souterrain en demi-cercle.
+- `arena3_circle.json` : **Rotonde Zéro** (`46×46`) — Dôme circulaire avec plateforme centrale et anneau de piliers.
+- `arena4_octagon.json` : **Fosse Octogone** (`52×52`) — Vaste fonderie octogonale à huit bastions.
 - `template.json` : Modèle complet commenté prêt à être dupliqué.
 
 ---
@@ -25,13 +28,9 @@ cp engine/maps/template.json engine/maps/arena2.json
 
 Ouvrez votre nouveau fichier et modifiez le nom, la grille ASCII, les obstacles et les lumières selon vos envies (détails ci-dessous).
 
-### 3. Utiliser la carte dans le jeu
+### 3. Sélectionner et prévisualiser la carte dans le jeu
 
-Dans `engine/src/main.js`, remplacez ou sélectionnez votre carte :
-
-```javascript
-const map = new GameMap(maps.arena2, 'engine/maps/arena2.json');
-```
+Toute carte `.json` placée dans `engine/maps/` (hors `template.json` et fichiers préfixés par `_`) est **automatiquement détectée, validée au démarrage et proposée dans l'écran de sélection d'arène** (accessible en cliquant sur **Jouer**), avec génération automatique de sa miniature, de son plan tactique 2D et de son aperçu panoramique 3D.
 
 ---
 
@@ -39,7 +38,10 @@ const map = new GameMap(maps.arena2, 'engine/maps/arena2.json');
 
 ```json
 {
-  "name": "Nom de l'arène affiché",
+  "order": 5,
+  "name": { "fr": "Nom de l'arène", "en": "Arena Name" },
+  "shape": { "fr": "Bunker", "en": "Bunker" },
+  "description": { "fr": "Description tactique...", "en": "Tactical description..." },
   "cellSize": 2,
   "wallHeight": 4,
   "ceilingHeight": 4,
@@ -50,11 +52,14 @@ const map = new GameMap(maps.arena2, 'engine/maps/arena2.json');
 }
 ```
 
-### 1. Paramètres généraux
+### 1. Paramètres généraux & métadonnées
 
 | Propriété | Type | Description |
 | --- | --- | --- |
-| `name` | `string` | Nom de la carte. |
+| `order` | `number` *(optionnel)* | Ordre d'affichage dans le sélecteur de carte (`100` par défaut). |
+| `name` | `string` ou `{ fr, en, ... }` | Nom de la carte (chaîne simple ou objet traduit par code langue). |
+| `shape` | `string` ou `{ fr, en, ... }` *(optionnel)* | Badge court de forme géométrique affiché dans le sélecteur (ex: `"Cercle"`). |
+| `description` | `string` ou `{ fr, en, ... }` *(optionnel)* | Texte descriptif affiché dans le panneau d'aperçu du sélecteur de carte. |
 | `cellSize` | `number` | Largeur et profondeur de chaque case en mètres (généralement `2`). |
 | `wallHeight` | `number` | Hauteur en mètres des murs extérieurs `#` (ex: `4`). |
 | `ceilingHeight` | `number` | Hauteur du plafond en mètres (ex: `4`). |
@@ -77,30 +82,59 @@ La carte est dessinée ligne par ligne sous forme d'une matrice de caractères d
 
 ---
 
-### 3. Obstacles personnalisés (`obstacles`)
+### 3. Surfaces (`surfaces`) & Obstacles personnalisés (`obstacles`)
 
-Permet d'associer n'importe quel caractère de la grille à une hauteur et une texture 3D spécifique :
+Le bloc `surfaces` permet de personnaliser les textures des murs `#`, du sol et du plafond de l'arène, tandis que `obstacles` associe chaque chiffre/caractère de la grille à une hauteur et une texture 3D :
 
 ```json
+"surfaces": {
+  "wall": "bunker_wall",
+  "floor": "bunker_floor",
+  "ceiling": "bunker_ceiling"
+},
 "obstacles": [
-  { "char": "1", "height": 0.6, "texture": "crate" },
-  { "char": "2", "height": 1.1, "texture": "crate" },
-  { "char": "3", "height": 2.5, "texture": "concrete" },
-  { "char": "4", "height": 4.0, "texture": "wall" }
+  { "char": "1", "height": 0.6, "texture": "ammo_crate" },
+  { "char": "2", "height": 1.15, "texture": "ammo_crate" },
+  { "char": "3", "height": 2.8, "texture": "steel_pillar" },
+  { "char": "4", "height": 3.9, "texture": "bunker_wall" }
 ]
 ```
 
 - **Hauteur & Saut du joueur** :
-  - Si `height` $\le$ `jumpHeight` (ex: `0.6` m ou `1.1` m) : Le joueur peut **sauter par-dessus** ou **monter dessus** pour prendre de la hauteur !
-  - Si `height` $>$ `jumpHeight` (ex: `2.5` m ou `4.0` m) : L'obstacle sert de couverture haute infranchissable.
-- **Textures disponibles** :
-  - `"crate"` : Caisse de ravitaillement en bois pixel art rétro.
-  - `"concrete"` : Pilier ou bloc de béton fissuré post-apocalyptique.
-  - `"wall"` : Mur de briques sombres.
+  - Si `height` $\le$ `jumpHeight` (ex: `0.5` m à `1.15` m) : Le joueur peut **sauter par-dessus** ou **monter dessus** pour prendre de la hauteur !
+  - Si `height` $>$ `jumpHeight` (ex: `1.9` m à `4.6` m) : L'obstacle sert de couverture haute infranchissable.
+- **20 textures `64×64` (Palette SZ-48) disponibles** :
+  - *Industriel (défaut)* : `"wall"`, `"crate"`, `"concrete"`, `"floor"`, `"ceiling"`
+  - *Bunker blindé* : `"bunker_wall"`, `"ammo_crate"`, `"steel_pillar"`, `"bunker_floor"`, `"bunker_ceiling"`
+  - *Labo bio-confinement* : `"lab_wall"`, `"bio_crate"`, `"containment_pillar"`, `"lab_floor"`, `"lab_ceiling"`
+  - *Fonderie infernale* : `"foundry_wall"`, `"slag_crate"`, `"obsidian_pillar"`, `"foundry_floor"`, `"foundry_ceiling"`
 
 ---
 
-### 4. Ambiance visuelle (`theme`)
+### 4. Ambiance sonore par arène (`ambient`)
+
+Chaque arène peut définir son propre paysage sonore procédural Web Audio API (joué en partie ainsi que dans l'aperçu 3D) :
+
+```json
+"ambient": {
+  "preset": "foundry",
+  "baseFreq": 38,
+  "detuneFreq": 39.6,
+  "filterFreq": 155,
+  "lfoRate": 0.15,
+  "noiseLevel": 0.065,
+  "gain": 0.15
+}
+```
+
+- `preset` : `"industrial"`, `"bunker"`, `"reactor"` ou `"foundry"`.
+- `baseFreq` / `detuneFreq` : Fréquences fondamentales (Hz) des oscillateurs d'ambiance.
+- `filterFreq` / `lfoRate` : Fréquence centrale du filtre résonant et vitesse de modulation LFO (Hz).
+- `noiseLevel` / `gain` : Intensité du souffle atmosphérique filtré et volume global de l'ambiance.
+
+---
+
+### 5. Ambiance visuelle (`theme`)
 
 Définit l'éclairage ambiant et le brouillard volumétrique :
 

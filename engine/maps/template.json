@@ -1,8 +1,34 @@
 {
-  "name": "Modèle d'Arène",
+  "order": 10,
+  "name": {
+    "fr": "Modèle d'Arène",
+    "en": "Arena Template"
+  },
+  "shape": {
+    "fr": "Rectangulaire",
+    "en": "Rectangular"
+  },
+  "description": {
+    "fr": "Arène d'exemple prête à être dupliquée et personnalisée (accepte une chaîne simple ou un objet { fr, en }).",
+    "en": "Sample arena ready to be duplicated and customized (accepts a plain string or a { fr, en } object)."
+  },
   "cellSize": 2,
-  "wallHeight": 4,
-  "ceilingHeight": 4,
+  "wallHeight": 4.5,
+  "ceilingHeight": 4.5,
+  "surfaces": {
+    "wall": "wall",
+    "floor": "floor",
+    "ceiling": "ceiling"
+  },
+  "ambient": {
+    "preset": "industrial",
+    "baseFreq": 55,
+    "detuneFreq": 57.5,
+    "filterFreq": 220,
+    "lfoRate": 0.14,
+    "noiseLevel": 0.04,
+    "gain": 0.14
+  },
   "obstacles": [
     {
       "char": "1",

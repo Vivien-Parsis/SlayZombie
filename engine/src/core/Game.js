@@ -73,6 +73,7 @@ export class Game extends Emitter {
     this.elapsed = 0;
     this.frameTimeMs = 0;
     this.lastResult = null;
+    this.currentMapId = 'arena1';
 
     /** Données de session lues par le debug et mises à jour par les phases suivantes. */
     this.stats = { wave: 0, activeEnemies: 0, score: 0 };
@@ -81,7 +82,7 @@ export class Game extends Emitter {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(this.settings.fov, 1, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(this.settings.fov, 1, 0.1, 180);
     /** Facteur de zoom de visée, appliqué au FOV choisi (1 = pas de zoom). */
     this.zoom = 1;
 
@@ -228,16 +229,23 @@ export class Game extends Emitter {
     this._setState(GameState.MENU);
   }
 
+  /** Définit l'identifiant de l'arène active (pour l'enregistrement du meilleur score par carte). */
+  setCurrentMapId(mapId) {
+    if (mapId) this.currentMapId = mapId;
+  }
+
   /**
-   * Termine la partie. Le score est enregistré comme meilleur score
+   * Termine la partie. Le score est enregistré comme meilleur score de l'arène jouée
    * sauf si les outils de debug ont été utilisés.
    * @param {number} [score]
    */
   gameOver(score = this.stats.score) {
     if (this.state !== GameState.PLAYING) return;
+    const mapId = this.currentMapId || 'arena1';
     const tainted = this.debug.used;
-    const isNewBest = !tainted && this.save.submitScore(score);
-    this.lastResult = { score, bestScore: this.save.bestScore, isNewBest, tainted };
+    const isNewBest = !tainted && this.save.submitScore(score, mapId);
+    const bestScore = this.save.getBestScore(mapId);
+    this.lastResult = { score, bestScore, mapId, isNewBest, tainted };
     this._setState(GameState.GAME_OVER);
     this._releasePointer();
     this.emit('gameover', this.lastResult);

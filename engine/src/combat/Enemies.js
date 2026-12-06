@@ -572,6 +572,12 @@ export class Enemies extends Emitter {
     this.game.stats.activeEnemies = this.activeMobs.length;
   }
 
+  /** Change la carte active et retire les ennemis / projectiles en cours. */
+  setMap(map) {
+    this.map = map;
+    this.reset();
+  }
+
   /** Retire tous les mobs et projectiles (nouvelle partie, saut de vague) sans score ni loot. */
   reset() {
     for (const mob of this.activeMobs) {

@@ -47,14 +47,29 @@ export class SaveManager {
   constructor(defaultSettings, storage = createStorage()) {
     this.defaults = defaultSettings;
     this.storage = storage;
-    this.bestScore = 0;
+    this.bestScores = {};
     this.settings = structuredClone(defaultSettings);
     this.load();
   }
 
+  /** Record global (meilleur score toutes arènes confondues). */
+  get bestScore() {
+    let max = 0;
+    for (const val of Object.values(this.bestScores)) {
+      if (Number.isFinite(val) && val > max) max = val;
+    }
+    return max;
+  }
+
+  /** Meilleur score enregistré sur une arène donnée. */
+  getBestScore(mapId = 'arena1') {
+    const val = this.bestScores[mapId];
+    return Number.isFinite(val) && val > 0 ? val : 0;
+  }
+
   /** Relit la sauvegarde ; retourne `true` si elle était valide. */
   load() {
-    this.bestScore = 0;
+    this.bestScores = {};
     this.settings = structuredClone(this.defaults);
     this.hasSave = false;
 
@@ -79,7 +94,17 @@ export class SaveManager {
     }
 
     this.settings = this._sanitize(data.settings, this.defaults);
-    this.bestScore = Number.isFinite(data.bestScore) && data.bestScore > 0 ? Math.floor(data.bestScore) : 0;
+    if (isPlainObject(data.bestScores)) {
+      for (const [mapId, val] of Object.entries(data.bestScores)) {
+        if (typeof mapId === 'string' && mapId && Number.isFinite(val) && val > 0) {
+          this.bestScores[mapId] = Math.floor(val);
+        }
+      }
+    }
+    // Migration transparente d'une sauvegarde antérieure (champ global `bestScore` → `arena1`)
+    if (Number.isFinite(data.bestScore) && data.bestScore > 0 && !this.bestScores.arena1 && Object.keys(this.bestScores).length === 0) {
+      this.bestScores.arena1 = Math.floor(data.bestScore);
+    }
     this.hasSave = true;
     return true;
   }
@@ -98,6 +123,7 @@ export class SaveManager {
     const payload = JSON.stringify({
       version: SAVE_VERSION,
       bestScore: this.bestScore,
+      bestScores: this.bestScores,
       settings: this.settings,
     });
     try {
@@ -117,17 +143,23 @@ export class SaveManager {
     return this.settings;
   }
 
-  /** Enregistre un score s'il bat le record ; retourne `true` si c'est un nouveau record. */
-  submitScore(score) {
-    if (!Number.isFinite(score) || score <= this.bestScore) return false;
-    this.bestScore = Math.floor(score);
+  /** Enregistre un score sur l'arène donnée s'il bat son record ; retourne `true` si nouveau record. */
+  submitScore(score, mapId = 'arena1') {
+    const key = mapId || 'arena1';
+    const currentBest = this.getBestScore(key);
+    if (!Number.isFinite(score) || score <= currentBest) return false;
+    this.bestScores[key] = Math.floor(score);
     this._persist();
     return true;
   }
 
-  /** Réinitialise uniquement le meilleur score à 0 et persiste. */
-  resetBestScore() {
-    this.bestScore = 0;
+  /** Réinitialise le record d'une arène précise (ou de toutes les arènes si `mapId` est omis) et persiste. */
+  resetBestScore(mapId = null) {
+    if (mapId) {
+      delete this.bestScores[mapId];
+    } else {
+      this.bestScores = {};
+    }
     this._persist();
     return 0;
   }

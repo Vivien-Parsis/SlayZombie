@@ -84,7 +84,7 @@ Toute l'équilibrage du jeu est piloté sans toucher au code via les fichiers JS
 | [`engine/config/items.json`](engine/config/items.json) | Valeurs de soin/armure/munitions, durée au sol (`lifetime`, `blinkTime`) et tables de probabilités pondérées (`lootTables`) par type de monstre. |
 | [`engine/config/boosts.json`](engine/config/boosts.json) | Durée, multiplicateurs et taux d'apparition (`dropChance`) des 5 bonus temporaires. |
 | [`engine/config/settings.json`](engine/config/settings.json) | Valeurs par défaut des réglages d'affichage, audio, contrôles et accessibilité. |
-| [`engine/maps/arena1.json`](engine/maps/arena1.json) | Grille ASCII de l'arène (`#` mur, `.` sol, `P` joueur, `M` spawn mob, `1`/`2`/`3` obstacles de hauteurs variées), thème de brouillard et lumières 3D (voir [`engine/maps/README.md`](engine/maps/README.md)). |
+| [`engine/maps/*.json`](engine/maps/README.md) | 4 arènes officielles (`arena1.json` 22×38, `arena2_semicircle.json` demi-cercle 25×42, `arena3_circle.json` cercle 46×46, `arena4_octagon.json` octogone 52×52) définies par grille ASCII (`#` mur, `.` sol, `P` joueur, `M` spawn mob, `1`/`2`/`3` obstacles), détectées automatiquement dans le sélecteur d'arène avec prévisualisation 2D et 3D (voir [`engine/maps/README.md`](engine/maps/README.md)). |
 
 > **Validation robuste** : Une valeur hors bornes déclenche un avertissement en console et bascule sur une valeur par défaut sûre. Une erreur de syntaxe JSON ou un champ critique invalide affiche un écran d'erreur dédié précisant exactement le fichier et le champ à corriger.
 

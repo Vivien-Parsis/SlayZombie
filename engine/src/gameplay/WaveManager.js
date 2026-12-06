@@ -60,6 +60,11 @@ export class WaveManager extends Emitter {
     i18n?.onChange?.(() => this._updateUi());
   }
 
+  /** Change la carte active (points de spawn de monstres). */
+  setMap(map) {
+    this.map = map;
+  }
+
   /**
    * Réinitialise pour une nouvelle partie.
    */

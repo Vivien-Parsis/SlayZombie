@@ -131,6 +131,31 @@ export function validate(value, schema, ctx, path = '', fallback) {
       return value;
     }
 
+    case 'localizedString': {
+      if (typeof value === 'string') {
+        if (schema.minLength !== undefined && value.length < schema.minLength) {
+          return invalid(ctx, path, `longueur < ${schema.minLength}`, schema, fallback);
+        }
+        return value;
+      }
+      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        const minLen = schema.minLength ?? 0;
+        const clean = {};
+        for (const [lang, strVal] of Object.entries(value)) {
+          if (typeof strVal === 'string' && strVal.length >= minLen) {
+            clean[lang] = strVal;
+          } else {
+            ctx.warn(join(path, lang), 'chaîne valide attendue → entrée ignorée');
+          }
+        }
+        if (Object.keys(clean).length === 0) {
+          return invalid(ctx, path, 'chaîne ou objet { fr, en, ... } non vide attendu', schema, fallback);
+        }
+        return clean;
+      }
+      return invalid(ctx, path, `chaîne ou objet de traductions attendu (reçu : ${JSON.stringify(value)})`, schema, fallback);
+    }
+
     case 'array': {
       if (!Array.isArray(value)) {
         return invalid(ctx, path, 'tableau attendu', schema, fallback);
@@ -507,14 +532,46 @@ export const BOOSTS_SCHEMA = {
 };
 
 
-/** Schéma des cartes (`maps/*.json`) : grille ASCII, obstacles, ambiance, lumières. */
+export const WORLD_TEXTURE_IDS = [
+  'wall', 'crate', 'concrete', 'floor', 'ceiling',
+  'bunker_wall', 'ammo_crate', 'steel_pillar', 'bunker_floor', 'bunker_ceiling',
+  'lab_wall', 'bio_crate', 'containment_pillar', 'lab_floor', 'lab_ceiling',
+  'foundry_wall', 'slag_crate', 'obsidian_pillar', 'foundry_floor', 'foundry_ceiling',
+];
+
+export const AMBIENT_PRESETS = ['industrial', 'bunker', 'reactor', 'foundry'];
+
+/** Schéma des cartes (`maps/*.json`) : grille ASCII, surfaces, obstacles, ambiance visuelle & sonore, lumières. */
 export const MAP_SCHEMA = {
   type: 'object',
   fields: {
-    name: { type: 'string', minLength: 1 },
+    order: num(0, 9999, 100, { integer: true }),
+    name: { type: 'localizedString', minLength: 1 },
+    shape: { type: 'localizedString', default: '' },
+    description: { type: 'localizedString', default: '' },
     cellSize: num(0.5, 10, 2),
     wallHeight: num(1, 20, 4),
     ceilingHeight: num(1, 20, 4),
+    surfaces: {
+      type: 'object',
+      fields: {
+        wall: { type: 'string', enum: WORLD_TEXTURE_IDS, default: 'wall' },
+        floor: { type: 'string', enum: WORLD_TEXTURE_IDS, default: 'floor' },
+        ceiling: { type: 'string', enum: WORLD_TEXTURE_IDS, default: 'ceiling' },
+      },
+    },
+    ambient: {
+      type: 'object',
+      fields: {
+        preset: { type: 'string', enum: AMBIENT_PRESETS, default: 'industrial' },
+        baseFreq: num(20, 400, 55),
+        detuneFreq: num(20, 600, 57.5),
+        filterFreq: num(40, 4000, 220),
+        lfoRate: num(0.02, 10, 0.14),
+        noiseLevel: num(0, 1, 0.04),
+        gain: num(0, 0.5, 0.14),
+      },
+    },
     obstacles: {
       type: 'array',
       minLength: 0,
@@ -523,7 +580,7 @@ export const MAP_SCHEMA = {
         fields: {
           char: { type: 'string', minLength: 1 },
           height: num(0.05, 20),
-          texture: { type: 'string', enum: ['wall', 'crate', 'concrete'], default: 'crate' },
+          texture: { type: 'string', enum: WORLD_TEXTURE_IDS, default: 'crate' },
         },
       },
     },

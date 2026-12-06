@@ -682,35 +682,495 @@ export function drawCeilingTexture(ctx) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 6. FABRIQUE DE TEXTURE THREE.JS & PREVIEW
+// 6. TEXTURES SPÉCIALISÉES PAR ARÈNE (BUNKER, LABO BIO, FONDERIE) — PALETTE SZ-48
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** Mur blindé de bunker militaire ('bunker_wall') : plaques acier-kevlar rivetées + bande danger. */
+export function drawBunkerWallTexture(ctx) {
+  const rand = createSeededRng(0xb04ce7);
+  ctx.fillStyle = PALETTE.tacticalNavy;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  // 2 rangées de grandes plaques blindées (32 px de haut)
+  for (let row = 0; row < 2; row++) {
+    const y0 = row * 32;
+    const offX = row === 1 ? 16 : 0;
+    for (let col = -1; col < 3; col++) {
+      const bx = col * 32 + offX;
+      for (let py = 1; py < 31; py++) {
+        for (let px = 1; px < 31; px++) {
+          const wx = (bx + px + TEX_SIZE * 2) % TEX_SIZE;
+          const wy = y0 + py;
+          if (py === 1 || px === 1) ctx.fillStyle = PALETTE.coldSteel;
+          else if (py === 30 || px === 30) ctx.fillStyle = PALETTE.gunmetalDeep;
+          else {
+            const g = rand();
+            ctx.fillStyle = g < 0.25 ? PALETTE.kevlarSlate : g < 0.82 ? PALETTE.ironOre : PALETTE.gunmetalDeep;
+          }
+          ctx.fillRect(wx, wy, 1, 1);
+        }
+      }
+      // Rivets d'angle
+      for (const [rx, ry] of [[3, 3], [28, 3], [3, 28], [28, 28]]) {
+        const wx = (bx + rx + TEX_SIZE * 2) % TEX_SIZE;
+        ctx.fillStyle = PALETTE.chromeHighlight;
+        ctx.fillRect(wx, y0 + ry, 2, 2);
+        ctx.fillStyle = PALETTE.voidBlack;
+        ctx.fillRect((wx + 1) % TEX_SIZE, y0 + ry + 1, 1, 1);
+      }
+    }
+  }
+
+  // Bande de sécurité zébrée ambre/noir en partie basse (y = 52..59)
+  for (let y = 52; y < 60; y++) {
+    for (let x = 0; x < TEX_SIZE; x++) {
+      const stripe = ((x + y) >> 3) & 1;
+      ctx.fillStyle = stripe ? PALETTE.brassYellow : PALETTE.ashBlack;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(0, 51, TEX_SIZE, 1);
+  ctx.fillRect(0, 60, TEX_SIZE, 1);
+}
+
+/** Caisson de munitions militaire ('ammo_crate') : acier olive tactique, loquets laiton. */
+export function drawAmmoCrateTexture(ctx) {
+  const rand = createSeededRng(0xa440c2);
+  ctx.fillStyle = PALETTE.putridFleshDark;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  for (let y = 4; y < TEX_SIZE - 4; y++) {
+    for (let x = 4; x < TEX_SIZE - 4; x++) {
+      const g = rand();
+      ctx.fillStyle = g < 0.25 ? PALETTE.putridFleshDark : g < 0.8 ? PALETTE.necroticOlive : PALETTE.sicklyMoss;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Nervures embouties horizontales
+  for (const ry of [14, 24, 38, 48]) {
+    ctx.fillStyle = PALETTE.ashBlack;
+    ctx.fillRect(6, ry, 52, 2);
+    ctx.fillStyle = PALETTE.bileHighlight;
+    ctx.fillRect(6, ry + 2, 52, 1);
+  }
+  // Bordure acier sombre
+  ctx.fillStyle = PALETTE.gunmetalDeep;
+  ctx.fillRect(0, 0, TEX_SIZE, 4);
+  ctx.fillRect(0, TEX_SIZE - 4, TEX_SIZE, 4);
+  ctx.fillRect(0, 0, 4, TEX_SIZE);
+  ctx.fillRect(TEX_SIZE - 4, 0, 4, TEX_SIZE);
+  ctx.fillStyle = PALETTE.coldSteel;
+  ctx.fillRect(0, 0, TEX_SIZE, 1);
+  ctx.fillRect(0, 0, 1, TEX_SIZE);
+
+  // Deux loquets métalliques dorés
+  for (const lx of [16, 42]) {
+    ctx.fillStyle = PALETTE.ashBlack;
+    ctx.fillRect(lx - 1, 18, 8, 12);
+    ctx.fillStyle = PALETTE.brassYellow;
+    ctx.fillRect(lx, 19, 6, 10);
+    ctx.fillStyle = PALETTE.flashYellow;
+    ctx.fillRect(lx + 1, 20, 4, 2);
+  }
+}
+
+/** Colonne d'acier blindé nervuré ('steel_pillar'). */
+export function drawSteelPillarTexture(ctx) {
+  const rand = createSeededRng(0x57ee19);
+  ctx.fillStyle = PALETTE.gunmetalDeep;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  // Cannelures verticales blindées
+  for (let x = 0; x < TEX_SIZE; x++) {
+    const mod = x % 8;
+    for (let y = 0; y < TEX_SIZE; y++) {
+      if (mod === 0) ctx.fillStyle = PALETTE.voidBlack;
+      else if (mod === 1) ctx.fillStyle = PALETTE.chromeHighlight;
+      else if (mod < 5) ctx.fillStyle = rand() > 0.2 ? PALETTE.coldSteel : PALETTE.ironOre;
+      else ctx.fillStyle = PALETTE.gunmetalDeep;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Bague centrale cerclée à témoin ambre
+  ctx.fillStyle = PALETTE.ashBlack;
+  ctx.fillRect(0, 26, TEX_SIZE, 12);
+  ctx.fillStyle = PALETTE.tacticalBlue;
+  ctx.fillRect(0, 28, TEX_SIZE, 8);
+  for (let rx = 4; rx < TEX_SIZE; rx += 12) {
+    ctx.fillStyle = PALETTE.flashYellow;
+    ctx.fillRect(rx, 30, 4, 4);
+  }
+}
+
+/** Sol tactique de bunker ('bunker_floor'). */
+export function drawBunkerFloorTexture(ctx) {
+  const rand = createSeededRng(0xb0f100);
+  for (let y = 0; y < TEX_SIZE; y++) {
+    for (let x = 0; x < TEX_SIZE; x++) {
+      const n = rand();
+      ctx.fillStyle = n < 0.3 ? PALETTE.deepCharcoal : n < 0.78 ? PALETTE.gunmetalDeep : PALETTE.ironOre;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(0, 0, TEX_SIZE, 1);
+  ctx.fillRect(0, 0, 1, TEX_SIZE);
+  ctx.fillRect(0, 32, TEX_SIZE, 1);
+  ctx.fillRect(32, 0, 1, TEX_SIZE);
+  // Marquages d'angle tactiques jaunes
+  ctx.fillStyle = PALETTE.brassYellow;
+  ctx.fillRect(3, 3, 8, 2);
+  ctx.fillRect(3, 3, 2, 8);
+  ctx.fillRect(53, 59, 8, 2);
+  ctx.fillRect(59, 53, 2, 8);
+}
+
+/** Plafond blindé de bunker ('bunker_ceiling'). */
+export function drawBunkerCeilingTexture(ctx) {
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+  for (let y = 0; y < TEX_SIZE; y += 16) {
+    ctx.fillStyle = PALETTE.tacticalNavy;
+    ctx.fillRect(0, y + 2, TEX_SIZE, 12);
+    ctx.fillStyle = PALETTE.kevlarSlate;
+    ctx.fillRect(0, y + 2, TEX_SIZE, 2);
+  }
+  for (let x = 8; x < TEX_SIZE; x += 32) {
+    ctx.fillStyle = PALETTE.gunmetalDeep;
+    ctx.fillRect(x, 0, 8, TEX_SIZE);
+    ctx.fillStyle = PALETTE.cyanBeacon;
+    ctx.fillRect(x + 3, 18, 2, 2);
+    ctx.fillRect(x + 3, 50, 2, 2);
+  }
+}
+
+/** Paroi de laboratoire de confinement ('lab_wall') : panneaux clairs encrassés & conduites bio-acides. */
+export function drawLabWallTexture(ctx) {
+  const rand = createSeededRng(0x1ab099);
+  ctx.fillStyle = PALETTE.darkSlate;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  // Panneaux modulaires verticaux en alliage clair usé
+  for (const px0 of [2, 34]) {
+    for (let y = 4; y < 48; y++) {
+      for (let x = px0; x < px0 + 28; x++) {
+        const g = rand();
+        ctx.fillStyle = g < 0.18 ? PALETTE.concreteGrey : g < 0.78 ? PALETTE.lightConcrete : PALETTE.bleachedStone;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.fillStyle = PALETTE.pureFlare;
+    ctx.fillRect(px0, 4, 28, 1);
+    ctx.fillStyle = PALETTE.gunmetalDeep;
+    ctx.fillRect(px0, 48, 28, 2);
+  }
+
+  // Conduite horizontale pressurisée d'agent mutagène/acide (y = 52..59)
+  ctx.fillStyle = PALETTE.necroticPurpleDark;
+  ctx.fillRect(0, 51, TEX_SIZE, 10);
+  ctx.fillStyle = PALETTE.spitterAcid;
+  ctx.fillRect(0, 53, TEX_SIZE, 5);
+  ctx.fillStyle = PALETTE.radioactiveLime;
+  ctx.fillRect(0, 54, TEX_SIZE, 2);
+  for (let bx = 6; bx < TEX_SIZE; bx += 16) {
+    ctx.fillStyle = PALETTE.ironOre;
+    ctx.fillRect(bx, 50, 4, 12);
+    ctx.fillStyle = PALETTE.chromeHighlight;
+    ctx.fillRect(bx + 1, 51, 2, 2);
+  }
+
+  // Suintements acides depuis un joint fissuré
+  for (let sy = 0; sy < 14; sy++) {
+    ctx.fillStyle = sy < 5 ? PALETTE.radioactiveLime : PALETTE.spitterAcid;
+    ctx.fillRect(19 + (sy % 2), 36 + sy, 2, 1);
+  }
+}
+
+/** Conteneur scellé biohazard ('bio_crate'). */
+export function drawBioCrateTexture(ctx) {
+  const rand = createSeededRng(0xb10c7a);
+  ctx.fillStyle = PALETTE.tacticalNavy;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  for (let y = 4; y < TEX_SIZE - 4; y++) {
+    for (let x = 4; x < TEX_SIZE - 4; x++) {
+      ctx.fillStyle = rand() < 0.65 ? PALETTE.kevlarSlate : PALETTE.tacticalBlue;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Cadre métallique chromé
+  ctx.fillStyle = PALETTE.ironOre;
+  ctx.fillRect(0, 0, TEX_SIZE, 5);
+  ctx.fillRect(0, TEX_SIZE - 5, TEX_SIZE, 5);
+  ctx.fillRect(0, 0, 5, TEX_SIZE);
+  ctx.fillRect(TEX_SIZE - 5, 0, 5, TEX_SIZE);
+  ctx.fillStyle = PALETTE.chromeHighlight;
+  ctx.fillRect(1, 1, TEX_SIZE - 2, 1);
+
+  // Hublot central contenant un mutagène vert luminescent
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(18, 16, 28, 32);
+  for (let y = 18; y < 46; y++) {
+    for (let x = 20; x < 44; x++) {
+      const dist = Math.hypot(x - 32, y - 32);
+      ctx.fillStyle = dist < 5 ? PALETTE.toxicVapour : dist < 10 ? PALETTE.radioactiveLime : PALETTE.spitterAcid;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Barres de protection devant le hublot
+  for (const bx of [25, 32, 39]) {
+    ctx.fillStyle = PALETTE.gunmetalDeep;
+    ctx.fillRect(bx, 16, 2, 32);
+  }
+}
+
+/** Pilier de réacteur à anneaux énergétiques ('containment_pillar'). */
+export function drawContainmentPillarTexture(ctx) {
+  ctx.fillStyle = PALETTE.gunmetalDeep;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  for (let x = 6; x < 58; x++) {
+    ctx.fillStyle = (x % 4 === 0) ? PALETTE.tacticalNavy : PALETTE.ironOre;
+    ctx.fillRect(x, 0, 1, TEX_SIZE);
+  }
+  // Anneaux lumineux cyan et violet
+  for (const [ry, colMain, colGlow] of [[10, PALETTE.tacticalBlue, PALETTE.cyanBeacon], [30, PALETTE.spitterViolet, PALETTE.mutagenPink], [50, PALETTE.tacticalBlue, PALETTE.cyanBeacon]]) {
+    ctx.fillStyle = PALETTE.voidBlack;
+    ctx.fillRect(0, ry - 1, TEX_SIZE, 8);
+    ctx.fillStyle = colMain;
+    ctx.fillRect(0, ry, TEX_SIZE, 6);
+    ctx.fillStyle = colGlow;
+    ctx.fillRect(0, ry + 2, TEX_SIZE, 2);
+  }
+}
+
+/** Sol caillebotis de laboratoire au-dessus d'une cuve acide ('lab_floor'). */
+export function drawLabFloorTexture(ctx) {
+  ctx.fillStyle = PALETTE.toxicSlimeDark;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  // Lueur acide sous la grille
+  for (let y = 0; y < TEX_SIZE; y += 8) {
+    for (let x = 0; x < TEX_SIZE; x += 8) {
+      if (((x + y) >> 3) % 3 === 0) {
+        ctx.fillStyle = PALETTE.spitterAcid;
+        ctx.fillRect(x + 2, y + 2, 4, 4);
+      }
+    }
+  }
+  // Caillebotis métallique ajouré
+  for (let y = 0; y < TEX_SIZE; y++) {
+    for (let x = 0; x < TEX_SIZE; x++) {
+      if (x % 4 < 2 || y % 4 < 2) {
+        ctx.fillStyle = (x % 32 === 0 || y % 32 === 0) ? PALETTE.chromeHighlight : PALETTE.gunmetalDeep;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+}
+
+/** Plafond de dôme scientifique ('lab_ceiling'). */
+export function drawLabCeilingTexture(ctx) {
+  ctx.fillStyle = PALETTE.tacticalNavy;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+  ctx.fillStyle = PALETTE.ironOre;
+  ctx.fillRect(0, 28, TEX_SIZE, 8);
+  ctx.fillRect(28, 0, 8, TEX_SIZE);
+  ctx.fillStyle = PALETTE.spitterViolet;
+  ctx.fillRect(0, 12, TEX_SIZE, 3);
+  ctx.fillStyle = PALETTE.cyanBeacon;
+  ctx.fillRect(31, 31, 2, 2);
+}
+
+/** Mur de fonderie infernale ('foundry_wall') : blocs de basalte calciné & veines en fusion. */
+export function drawFoundryWallTexture(ctx) {
+  const rand = createSeededRng(0xf004d2);
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  // Joints incandescents en arrière-plan
+  for (let y = 0; y < TEX_SIZE; y++) {
+    for (let x = 0; x < TEX_SIZE; x++) {
+      ctx.fillStyle = rand() > 0.35 ? PALETTE.burntRust : PALETTE.muzzleAmber;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  // Gros blocs cyclopéens de fonte/basalte (4 rangées de 16 px)
+  for (let row = 0; row < 4; row++) {
+    const y0 = row * 16;
+    const offX = (row % 2) * 16;
+    for (let b = -1; b < 3; b++) {
+      const bx = b * 32 + offX;
+      for (let py = 1; py < 15; py++) {
+        for (let px = 1; px < 31; px++) {
+          const wx = (bx + px + TEX_SIZE * 2) % TEX_SIZE;
+          const wy = y0 + py;
+          if (py === 1) ctx.fillStyle = PALETTE.brickRust;
+          else if (py === 14 || px === 30) ctx.fillStyle = PALETTE.ashBlack;
+          else {
+            const g = rand();
+            ctx.fillStyle = g < 0.35 ? PALETTE.ashBlack : g < 0.78 ? PALETTE.charcoal : PALETTE.burntRust;
+          }
+          ctx.fillRect(wx, wy, 1, 1);
+        }
+      }
+    }
+  }
+
+  // Veine de métal en fusion lézardant la paroi
+  let vx = 20;
+  for (let vy = 0; vy < TEX_SIZE; vy++) {
+    vx = (vx + (vy % 3 === 0 ? 1 : (vy % 5 === 0 ? -1 : 0)) + TEX_SIZE) % TEX_SIZE;
+    ctx.fillStyle = PALETTE.muzzleAmber;
+    ctx.fillRect(vx, vy, 3, 1);
+    ctx.fillStyle = PALETTE.flashYellow;
+    ctx.fillRect((vx + 1) % TEX_SIZE, vy, 1, 1);
+  }
+}
+
+/** Coffre de fonderie en fer rouillé ('slag_crate'). */
+export function drawSlagCrateTexture(ctx) {
+  const rand = createSeededRng(0x51a6c7);
+  ctx.fillStyle = PALETTE.burntRust;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+
+  for (let y = 5; y < TEX_SIZE - 5; y++) {
+    for (let x = 5; x < TEX_SIZE - 5; x++) {
+      const g = rand();
+      ctx.fillStyle = g < 0.3 ? PALETTE.burntRust : g < 0.75 ? PALETTE.brickRust : PALETTE.orangeRust;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Grille de ventilation rougeoyante au centre
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(16, 18, 32, 28);
+  for (let gy = 21; gy <= 43; gy += 4) {
+    ctx.fillStyle = PALETTE.muzzleAmber;
+    ctx.fillRect(18, gy, 28, 2);
+    ctx.fillStyle = PALETTE.flashYellow;
+    ctx.fillRect(22, gy, 20, 1);
+  }
+  // Armature en fonte noire rivetée
+  ctx.fillStyle = PALETTE.ashBlack;
+  ctx.fillRect(0, 0, TEX_SIZE, 5);
+  ctx.fillRect(0, TEX_SIZE - 5, TEX_SIZE, 5);
+  ctx.fillRect(0, 0, 5, TEX_SIZE);
+  ctx.fillRect(TEX_SIZE - 5, 0, 5, TEX_SIZE);
+  for (let r = 6; r < 58; r += 12) {
+    ctx.fillStyle = PALETTE.copperOchre;
+    ctx.fillRect(r, 2, 2, 2);
+    ctx.fillRect(r, 60, 2, 2);
+  }
+}
+
+/** Monolithe de basalte et scorie ardente ('obsidian_pillar'). */
+export function drawObsidianPillarTexture(ctx) {
+  const rand = createSeededRng(0x0b51d1);
+  for (let y = 0; y < TEX_SIZE; y++) {
+    for (let x = 0; x < TEX_SIZE; x++) {
+      const g = rand();
+      ctx.fillStyle = g < 0.4 ? PALETTE.ashBlack : g < 0.85 ? PALETTE.deepCharcoal : PALETTE.driedBlood;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Fissures verticales incandescentes
+  for (const fx of [14, 34, 50]) {
+    let cx = fx;
+    for (let y = 0; y < TEX_SIZE; y++) {
+      if (y % 4 === 0) cx += (rand() > 0.5 ? 1 : -1);
+      const wx = (cx + TEX_SIZE) % TEX_SIZE;
+      ctx.fillStyle = PALETTE.goreCrimson;
+      ctx.fillRect(wx, y, 3, 1);
+      ctx.fillStyle = PALETTE.brassYellow;
+      ctx.fillRect((wx + 1) % TEX_SIZE, y, 1, 1);
+    }
+  }
+}
+
+/** Pavés de fonderie braisés ('foundry_floor'). */
+export function drawFoundryFloorTexture(ctx) {
+  const rand = createSeededRng(0xf0f100);
+  for (let y = 0; y < TEX_SIZE; y++) {
+    for (let x = 0; x < TEX_SIZE; x++) {
+      const g = rand();
+      ctx.fillStyle = g < 0.35 ? PALETTE.ashBlack : g < 0.78 ? PALETTE.charcoal : PALETTE.darkMud;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Joints incandescents entre dalles 32x32
+  for (const j of [0, 32]) {
+    ctx.fillStyle = PALETTE.goreCrimson;
+    ctx.fillRect(j, 0, 2, TEX_SIZE);
+    ctx.fillRect(0, j, TEX_SIZE, 2);
+    ctx.fillStyle = PALETTE.muzzleAmber;
+    ctx.fillRect(j, 0, 1, TEX_SIZE);
+    ctx.fillRect(0, j, TEX_SIZE, 1);
+  }
+}
+
+/** Plafond de fonderie enfumé ('foundry_ceiling'). */
+export function drawFoundryCeilingTexture(ctx) {
+  ctx.fillStyle = PALETTE.voidBlack;
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+  for (let y = 4; y < TEX_SIZE; y += 16) {
+    ctx.fillStyle = PALETTE.gunpowderBlack;
+    ctx.fillRect(0, y, TEX_SIZE, 8);
+    ctx.fillStyle = PALETTE.burntRust;
+    ctx.fillRect(0, y, TEX_SIZE, 2);
+  }
+  ctx.fillStyle = PALETTE.muzzleAmber;
+  ctx.fillRect(28, 28, 8, 8);
+  ctx.fillStyle = PALETTE.flashYellow;
+  ctx.fillRect(30, 30, 4, 4);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. FABRIQUE DE TEXTURE THREE.JS & PREVIEW
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const WORLD_TEXTURE_IDS = Object.freeze([
+  'wall', 'crate', 'concrete', 'floor', 'ceiling',
+  'bunker_wall', 'ammo_crate', 'steel_pillar', 'bunker_floor', 'bunker_ceiling',
+  'lab_wall', 'bio_crate', 'containment_pillar', 'lab_floor', 'lab_ceiling',
+  'foundry_wall', 'slag_crate', 'obsidian_pillar', 'foundry_floor', 'foundry_ceiling',
+]);
 
 /**
  * Dessine la texture pixel art 64×64 sur un canvas selon le type demandé.
- * @param {string} kind 'wall' | 'crate' | 'concrete' | 'floor' | 'ceiling'
+ * @param {string} kind Identifiant de texture (voir `WORLD_TEXTURE_IDS`)
  * @returns {HTMLCanvasElement}
  */
 export function createWorldTextureCanvas(kind) {
   const { canvas, ctx } = createCanvas();
 
   switch (kind) {
-    case 'wall':
-      drawWallTexture(ctx);
-      break;
-    case 'crate':
-      drawCrateTexture(ctx);
-      break;
-    case 'concrete':
-      drawConcreteTexture(ctx);
-      break;
-    case 'floor':
-      drawFloorTexture(ctx);
-      break;
-    case 'ceiling':
-      drawCeilingTexture(ctx);
-      break;
+    case 'wall': drawWallTexture(ctx); break;
+    case 'crate': drawCrateTexture(ctx); break;
+    case 'concrete': drawConcreteTexture(ctx); break;
+    case 'floor': drawFloorTexture(ctx); break;
+    case 'ceiling': drawCeilingTexture(ctx); break;
+
+    case 'bunker_wall': drawBunkerWallTexture(ctx); break;
+    case 'ammo_crate': drawAmmoCrateTexture(ctx); break;
+    case 'steel_pillar': drawSteelPillarTexture(ctx); break;
+    case 'bunker_floor': drawBunkerFloorTexture(ctx); break;
+    case 'bunker_ceiling': drawBunkerCeilingTexture(ctx); break;
+
+    case 'lab_wall': drawLabWallTexture(ctx); break;
+    case 'bio_crate': drawBioCrateTexture(ctx); break;
+    case 'containment_pillar': drawContainmentPillarTexture(ctx); break;
+    case 'lab_floor': drawLabFloorTexture(ctx); break;
+    case 'lab_ceiling': drawLabCeilingTexture(ctx); break;
+
+    case 'foundry_wall': drawFoundryWallTexture(ctx); break;
+    case 'slag_crate': drawSlagCrateTexture(ctx); break;
+    case 'obsidian_pillar': drawObsidianPillarTexture(ctx); break;
+    case 'foundry_floor': drawFoundryFloorTexture(ctx); break;
+    case 'foundry_ceiling': drawFoundryCeilingTexture(ctx); break;
+
     default:
-      // Texture de secours industrielle générique
       drawConcreteTexture(ctx);
       break;
   }

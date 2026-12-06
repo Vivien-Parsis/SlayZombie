@@ -111,6 +111,9 @@ export class Weapons extends Emitter {
     game.on('update', (dt) => this.update(dt));
     game.on('newgame', () => this.reset());
     game.on('state', ({ to }) => {
+      if (this.sprite) {
+        this.sprite.visible = to === GameState.PLAYING || to === GameState.PAUSED;
+      }
       if (to !== GameState.PLAYING) this._onLeavePlaying();
     });
     game.on('debug', ({ action }) => {
@@ -297,6 +300,14 @@ export class Weapons extends Emitter {
   }
 
   // ───────────────────────────── Cibles & raycast ─────────────────────────────
+
+  /** Met à jour la carte active pour les raycasts d'armes et de roquettes. */
+  setMap(map) {
+    this.map = map;
+    this._worldMeshes = map.group.children.filter((o) => o.isMesh);
+    this._rayDirty = true;
+    this._clearTransient();
+  }
 
   addTarget(target) {
     this._targets.add(target);
@@ -742,6 +753,7 @@ export class Weapons extends Emitter {
     this.sprite.scale.set(SPRITE_SIZE, SPRITE_SIZE, 1);
     this.sprite.renderOrder = 999;
     this.sprite.position.copy(SPRITE_HIP);
+    this.sprite.visible = this.game.state === GameState.PLAYING || this.game.state === GameState.PAUSED;
     // La caméra doit appartenir à la scène pour que ses enfants soient rendus
     this.game.scene.add(this.game.camera);
     this.game.camera.add(this.sprite);

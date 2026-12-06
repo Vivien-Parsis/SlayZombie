@@ -327,4 +327,10 @@ export class Drops extends Emitter {
   reset() {
     this._pool.releaseAll();
   }
+
+  /** Change la carte active et nettoie les objets au sol existants. */
+  setMap(map) {
+    this.map = map;
+    this.reset();
+  }
 }

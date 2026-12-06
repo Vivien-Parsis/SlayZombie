@@ -75,6 +75,12 @@ export class I18n {
     return () => this._listeners.delete(fn);
   }
 
+  /** Indique si une clé existe dans la langue courante ou le dictionnaire de repli. */
+  has(key) {
+    return (key in (this.dictionaries[this.language] ?? {})) ||
+      (key in (this.dictionaries[this.fallback] ?? {}));
+  }
+
   /**
    * Texte d'une clé. Clé absente de la langue courante → français ; absente partout → la clé brute.
    * @param {string} key

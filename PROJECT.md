@@ -285,8 +285,8 @@ SlayZombie/
 
 ### Phase 10 — Évolutions futures
 
-- [ ] Nouvelles maps (arènes avec obstacles)
-- [ ] Écran de sélection de map avant de lancer une partie
+- [x] Nouvelles maps (arènes avec obstacles : demi-cercle `25×42`, cercle `46×46`, octogone `52×52`)
+- [x] Écran de sélection de map avant de lancer une partie (avec prévisualisation 2D tactique zoomable et visite panoramique 3D)
 - [ ] Editeur de maps
 - [ ] Notion de roguelike : (item) buff perma a choix a tout les boss
 - [ ] Ajout du support de manette

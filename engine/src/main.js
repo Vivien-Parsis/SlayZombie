@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ConfigError, loadConfigs } from './core/ConfigLoader.js';
 import { DebugOverlay } from './core/DebugOverlay.js';
-import { Game } from './core/Game.js';
+import { Game, GameState } from './core/Game.js';
 import { I18n, detectBrowserLanguage } from './core/I18n.js';
 import { SaveManager } from './core/SaveManager.js';
 import { UIManager } from './ui/UIManager.js';
@@ -38,17 +38,55 @@ function bootstrap() {
     const game = new Game({ canvas: document.getElementById('game-canvas'), save });
     const debug = new DebugOverlay(game, i18n, ui);
 
-    const map = new GameMap(maps.arena1, 'engine/maps/arena1.json');
-    map.addToScene(game.scene);
-    const physics = new Physics(map);
-    const player = new Player({ game, map, physics, config: config.player });
+    // Catalogue ordonné (selon `order` défini dans chaque JSON de carte) et validation initiale
+    const mapIds = Object.keys(maps).sort((a, b) => {
+      const oa = maps[a]?.order ?? 100;
+      const ob = maps[b]?.order ?? 100;
+      if (oa !== ob) return oa - ob;
+      return a.localeCompare(b);
+    });
+
+    const mapCatalog = mapIds.map((id) => {
+      const file = `engine/maps/${id}.json`;
+      const data = maps[id];
+      const parsed = GameMap.validateData(data, file);
+      let obstacleCount = 0;
+      let walkableCount = 0;
+      for (const row of data.grid) {
+        for (const ch of row) {
+          if (ch === '.' || ch === 'P' || ch === 'M') walkableCount++;
+          else if (ch !== '#') obstacleCount++;
+        }
+      }
+      return {
+        id,
+        file,
+        data,
+        name: parsed.name,
+        rows: parsed.rows,
+        cols: parsed.cols,
+        cellSize: parsed.cellSize,
+        wallHeight: parsed.wallHeight,
+        ceilingHeight: parsed.ceilingHeight,
+        spawnCount: parsed.mobSpawns.length,
+        obstacleCount,
+        walkableCount,
+      };
+    });
+
+    let currentMapId = mapCatalog[0]?.id ?? 'arena1';
+    game.setCurrentMapId(currentMapId);
+    let currentMap = new GameMap(maps[currentMapId], `engine/maps/${currentMapId}.json`);
+    currentMap.addToScene(game.scene);
+    const physics = new Physics(currentMap);
+    const player = new Player({ game, map: currentMap, physics, config: config.player });
     const inventory = new Inventory(config.weapons);
-    const weapons = new Weapons({ game, player, inventory, map, physics, config: config.weapons });
-    const enemies = new Enemies({ game, map, physics, player, weapons, config: config.enemies });
+    const weapons = new Weapons({ game, player, inventory, map: currentMap, physics, config: config.weapons });
+    const enemies = new Enemies({ game, map: currentMap, physics, player, weapons, config: config.enemies });
     const boosts = new Boosts({ game, player, weapons, inventory, config: config.boosts });
     const drops = new Drops({
       game,
-      map,
+      map: currentMap,
       physics,
       player,
       inventory,
@@ -59,7 +97,7 @@ function bootstrap() {
     });
     const waveManager = new WaveManager({
       game,
-      map,
+      map: currentMap,
       enemies,
       weapons,
       player,
@@ -81,6 +119,7 @@ function bootstrap() {
       ui,
       camera: game.camera,
     });
+    audio.setAmbientConfig(currentMap.ambient);
 
     // ───────────────────────────── Liaison Événements FX & Audio ─────────────────────────────
     weapons.on('fire', ({ id }) => {
@@ -155,7 +194,87 @@ function bootstrap() {
       audio.updateListener();
     });
 
+    // Changement dynamique d'arène (utilisé par le sélecteur de carte)
+    let previewYaw = 0;
+    let previewPitch = -0.1;
+    let previewDragging = false;
+    let previewAutoSpin = true;
+
+    const selectMap = (mapId) => {
+      if (!maps[mapId]) return currentMapId;
+      if (mapId === currentMapId) return currentMapId;
+
+      currentMap.dispose(game.scene);
+      currentMapId = mapId;
+      game.setCurrentMapId(currentMapId);
+      currentMap = new GameMap(maps[mapId], `engine/maps/${mapId}.json`);
+      currentMap.addToScene(game.scene);
+
+      physics.setMap(currentMap);
+      player.setMap(currentMap);
+      weapons.setMap(currentMap);
+      enemies.setMap(currentMap);
+      drops.setMap(currentMap);
+      waveManager.setMap(currentMap);
+      audio.setAmbientConfig(currentMap.ambient);
+      fx.reset();
+
+      // Oriente initialement la caméra panoramique vers le centre de l'arène
+      const centerWorldX = (currentMap.cols * currentMap.cellSize) * 0.5;
+      const centerWorldZ = (currentMap.rows * currentMap.cellSize) * 0.5;
+      const dx = centerWorldX - currentMap.playerSpawn.x;
+      const dz = centerWorldZ - currentMap.playerSpawn.z;
+      previewYaw = Math.atan2(-dx, -dz);
+      previewPitch = -0.08;
+      previewAutoSpin = true;
+      return currentMapId;
+    };
+
+    // Caméra panoramique d'aperçu 3D dans le menu et le sélecteur de carte
+    {
+      const centerWorldX = (currentMap.cols * currentMap.cellSize) * 0.5;
+      const centerWorldZ = (currentMap.rows * currentMap.cellSize) * 0.5;
+      previewYaw = Math.atan2(
+        -(centerWorldX - currentMap.playerSpawn.x),
+        -(centerWorldZ - currentMap.playerSpawn.z),
+      );
+    }
+
+    window.addEventListener('mousedown', (e) => {
+      if (game.state === GameState.MENU && ui.screen === 'preview3d' && e.button === 0) {
+        if (!e.target.closest('button')) {
+          previewDragging = true;
+          previewAutoSpin = false;
+        }
+      }
+    });
+    window.addEventListener('mouseup', () => {
+      previewDragging = false;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (previewDragging && game.state === GameState.MENU && ui.screen === 'preview3d') {
+        previewYaw -= e.movementX * 0.004;
+        previewPitch = Math.max(-0.65, Math.min(0.55, previewPitch - e.movementY * 0.003));
+      }
+    });
+
+    game.on('frame', (rawDt) => {
+      if (game.state !== GameState.MENU) return;
+      const dt = Math.min(rawDt, 0.1);
+      if (previewAutoSpin || ui.screen !== 'preview3d') {
+        previewYaw += dt * 0.22;
+      }
+      const sp = currentMap.playerSpawn;
+      const groundY = physics.groundHeight(sp.x, sp.z, 0.35);
+      const camY = Math.min(currentMap.ceilingHeight - 0.75, groundY + 2.1);
+      game.camera.position.set(sp.x, camY, sp.z);
+      game.camera.rotation.order = 'YXZ';
+      game.camera.rotation.set(previewPitch, previewYaw, 0);
+    });
+
     game.on('newgame', () => {
+      previewDragging = false;
+      previewAutoSpin = true;
       fx.reset();
     });
 
@@ -164,7 +283,7 @@ function bootstrap() {
     debug.addHitboxSource(() => [
       player.getBox(),
       ...enemies.getAllHitboxes(),
-      ...map.boxesNear(player.body.x, player.body.z, DEBUG_BOX_RADIUS),
+      ...currentMap.boxesNear(player.body.x, player.body.z, DEBUG_BOX_RADIUS),
       ...weapons.getBulletHitboxes(),
     ]);
 
@@ -180,6 +299,10 @@ function bootstrap() {
       waveManager,
       boosts,
       drops,
+      audio,
+      maps: mapCatalog,
+      selectMap,
+      getSelectedMapId: () => currentMapId,
     });
     game.start();
 

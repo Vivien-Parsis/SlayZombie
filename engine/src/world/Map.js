@@ -21,18 +21,26 @@ export class GameMap {
    * @param {object} data Carte validée (voir `MAP_SCHEMA`)
    * @param {string} [file] Libellé du fichier pour les messages d'erreur
    */
-  constructor(data, file = 'engine/maps/arena1.json') {
+  constructor(data, file = 'engine/maps/arena1.json', options = {}) {
     this.data = data;
-    this.name = data.name;
+    this.name = typeof data.name === 'string'
+      ? data.name
+      : (data.name?.fr ?? data.name?.en ?? Object.values(data.name ?? {})[0] ?? '');
     this.cellSize = data.cellSize;
     this.wallHeight = data.wallHeight;
     this.ceilingHeight = data.ceilingHeight;
     this.theme = data.theme;
+    this.surfaces = {
+      wall: data.surfaces?.wall || 'wall',
+      floor: data.surfaces?.floor || 'floor',
+      ceiling: data.surfaces?.ceiling || 'ceiling',
+    };
+    this.ambient = data.ambient || { preset: 'industrial' };
 
     this.rows = data.grid.length;
     this.cols = data.grid[0].length;
     /** Hauteur de chaque cellule (0 = sol libre) ; indexée `row * cols + col`. */
-    this.heights = new Float32Array(this.cols * this.rows);
+    this.heights = new Float64Array(this.cols * this.rows);
     /** Texture de chaque cellule solide (`wall`, `crate`, `concrete`) ; `null` si libre. */
     this.cellTextures = new Array(this.cols * this.rows).fill(null);
     this.playerSpawn = null;
@@ -41,7 +49,14 @@ export class GameMap {
     this.group.name = 'map';
 
     this._parse(file);
-    this._build();
+    if (!options?.validateOnly) {
+      this._build();
+    }
+  }
+
+  /** Valide la structure d'une carte sans allouer de ressources WebGL. */
+  static validateData(data, file) {
+    return new GameMap(data, file, { validateOnly: true });
   }
 
   // ───────────────────────────── Analyse de la grille ─────────────────────────────
@@ -67,7 +82,7 @@ export class GameMap {
         const cz = (row + 0.5) * cellSize;
         if (ch === CH_WALL) {
           this.heights[i] = this.wallHeight;
-          this.cellTextures[i] = 'wall';
+          this.cellTextures[i] = this.surfaces.wall;
         } else if (ch === CH_FLOOR) {
           // sol libre
         } else if (ch === CH_PLAYER) {
@@ -92,17 +107,18 @@ export class GameMap {
 
   /** L'arène doit être fermée : les cellules de bord sont des murs hauts. */
   _validateBorder(file) {
-    const { cols, rows } = this;
+    const { data, cols, rows } = this;
+    const minBorderH = this.ceilingHeight - 1e-6;
     for (let c = 0; c < cols; c++) {
       for (const r of [0, rows - 1]) {
-        if (this.heights[r * cols + c] < this.ceilingHeight) {
+        if (data.grid[r][c] !== CH_WALL || this.heights[r * cols + c] < minBorderH) {
           throw new ConfigError(file, `grid[${r}][${c}]`, 'le bord de la carte doit être un mur (#)');
         }
       }
     }
     for (let r = 0; r < rows; r++) {
       for (const c of [0, cols - 1]) {
-        if (this.heights[r * cols + c] < this.ceilingHeight) {
+        if (data.grid[r][c] !== CH_WALL || this.heights[r * cols + c] < minBorderH) {
           throw new ConfigError(file, `grid[${r}][${c}]`, 'le bord de la carte doit être un mur (#)');
         }
       }
@@ -141,10 +157,10 @@ export class GameMap {
     this._textures = {};
     const tex = (name) => (this._textures[name] ??= createWorldTexture(name));
 
-    // Sol et plafond
+    // Sol et plafond (selon les textures configurées dans `surfaces`)
     const w = cols * cs;
     const d = rows * cs;
-    const floorTex = tex('floor').clone();
+    const floorTex = tex(this.surfaces.floor).clone();
     floorTex.needsUpdate = true;
     floorTex.repeat.set(cols, rows);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: floorTex }));
@@ -152,7 +168,7 @@ export class GameMap {
     floor.position.set(w / 2, 0, d / 2);
     this.group.add(floor);
 
-    const ceilTex = tex('ceiling').clone();
+    const ceilTex = tex(this.surfaces.ceiling).clone();
     ceilTex.needsUpdate = true;
     ceilTex.repeat.set(cols, rows);
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: ceilTex }));
@@ -221,8 +237,21 @@ export class GameMap {
 
   dispose(scene) {
     scene?.remove(this.group);
-    for (const g of this._geometries) g.dispose();
-    for (const m of Object.values(this._materials)) m.dispose();
-    for (const t of Object.values(this._textures)) t.dispose();
+    const geos = new Set(this._geometries || []);
+    const mats = new Set(Object.values(this._materials || {}));
+    const texs = new Set(Object.values(this._textures || {}));
+    this.group.traverse((obj) => {
+      if (obj.geometry) geos.add(obj.geometry);
+      if (obj.material) {
+        const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of list) {
+          mats.add(m);
+          if (m.map) texs.add(m.map);
+        }
+      }
+    });
+    for (const g of geos) g.dispose();
+    for (const m of mats) m.dispose();
+    for (const t of texs) t.dispose();
   }
 }

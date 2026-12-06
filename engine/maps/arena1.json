@@ -1,12 +1,38 @@
 {
-  "name": "Complexe H",
+  "order": 1,
+  "name": {
+    "fr": "Complexe H",
+    "en": "H-Complex"
+  },
+  "shape": {
+    "fr": "Couloirs H",
+    "en": "H-Corridors"
+  },
+  "description": {
+    "fr": "Entrepôt industriel symétrique en H séparé par un bloc central massif, propice aux embuscades rapprochées.",
+    "en": "Symmetrical H-shaped industrial warehouse split by a massive central block, built for close-quarters ambushes."
+  },
   "cellSize": 2,
-  "wallHeight": 4,
-  "ceilingHeight": 4,
+  "wallHeight": 3.8,
+  "ceilingHeight": 3.8,
+  "surfaces": {
+    "wall": "wall",
+    "floor": "floor",
+    "ceiling": "ceiling"
+  },
+  "ambient": {
+    "preset": "industrial",
+    "baseFreq": 55,
+    "detuneFreq": 57.5,
+    "filterFreq": 220,
+    "lfoRate": 0.12,
+    "noiseLevel": 0.035,
+    "gain": 0.13
+  },
   "obstacles": [
-    { "char": "1", "height": 0.6, "texture": "crate" },
-    { "char": "2", "height": 1.1, "texture": "crate" },
-    { "char": "3", "height": 2.5, "texture": "concrete" }
+    { "char": "1", "height": 0.55, "texture": "crate" },
+    { "char": "2", "height": 1.05, "texture": "crate" },
+    { "char": "3", "height": 2.4, "texture": "concrete" }
   ],
   "theme": {
     "background": "#14110e",
@@ -17,14 +43,14 @@
     "ambientIntensity": 1.15
   },
   "lights": [
-    { "x": 5.5, "z": 1.5, "y": 3.4, "color": "#ff9a55", "intensity": 38, "distance": 24 },
-    { "x": 4.5, "z": 6.5, "y": 3.4, "color": "#ffaa66", "intensity": 35, "distance": 22 },
-    { "x": 6.5, "z": 10.5, "y": 3.4, "color": "#ffaa66", "intensity": 35, "distance": 22 },
-    { "x": 16.5, "z": 10.5, "y": 3.4, "color": "#e05533", "intensity": 40, "distance": 24 },
-    { "x": 2.5, "z": 17.5, "y": 3.4, "color": "#ff7a40", "intensity": 38, "distance": 24 },
-    { "x": 29.5, "z": 3.5, "y": 3.4, "color": "#ff9a55", "intensity": 40, "distance": 26 },
-    { "x": 31.5, "z": 9.5, "y": 3.4, "color": "#ffb077", "intensity": 42, "distance": 26 },
-    { "x": 30.5, "z": 17.5, "y": 3.4, "color": "#ff7a40", "intensity": 40, "distance": 26 }
+    { "x": 5.5, "z": 1.5, "y": 3.2, "color": "#ff9a55", "intensity": 38, "distance": 24 },
+    { "x": 4.5, "z": 6.5, "y": 3.2, "color": "#ffaa66", "intensity": 35, "distance": 22 },
+    { "x": 6.5, "z": 10.5, "y": 3.2, "color": "#ffaa66", "intensity": 35, "distance": 22 },
+    { "x": 16.5, "z": 10.5, "y": 3.2, "color": "#e05533", "intensity": 40, "distance": 24 },
+    { "x": 2.5, "z": 17.5, "y": 3.2, "color": "#ff7a40", "intensity": 38, "distance": 24 },
+    { "x": 29.5, "z": 3.5, "y": 3.2, "color": "#ff9a55", "intensity": 40, "distance": 26 },
+    { "x": 31.5, "z": 9.5, "y": 3.2, "color": "#ffb077", "intensity": 42, "distance": 26 },
+    { "x": 30.5, "z": 17.5, "y": 3.2, "color": "#ff7a40", "intensity": 40, "distance": 26 }
   ],
   "grid": [
     "######################################",

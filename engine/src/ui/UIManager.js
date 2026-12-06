@@ -46,8 +46,12 @@ export class UIManager {
     this.waveManager = null;
     this.boosts = null;
     this.drops = null;
+    this.audio = null;
 
     this.screen = null;
+    this.maps = [];
+    this._selectMapFn = null;
+    this._getSelectedMapIdFn = null;
     this._settingsReturn = 'menu';
     this._settingsTab = 'general'; // 'general' | 'controls' | 'accessibility'
     this._listeningBinding = null;
@@ -155,7 +159,7 @@ export class UIManager {
   /**
    * Branche le jeu, les composants de gameplay et initialise le HUD.
    */
-  attach({ game, i18n, player, weapons, waveManager, boosts, drops }) {
+  attach({ game, i18n, player, weapons, waveManager, boosts, drops, audio = null, maps = [], selectMap = null, getSelectedMapId = null }) {
     this.game = game;
     this.i18n = i18n;
     this.player = player;
@@ -163,6 +167,10 @@ export class UIManager {
     this.waveManager = waveManager;
     this.boosts = boosts;
     this.drops = drops;
+    this.audio = audio;
+    this.maps = maps;
+    this._selectMapFn = selectMap;
+    this._getSelectedMapIdFn = getSelectedMapId;
 
     this._buildHud();
     this._bindEvents();
@@ -284,6 +292,18 @@ export class UIManager {
     window.electronAPI?.onFullscreenChanged?.((isFs) => {
       this.game?.updateSettings({ fullscreen: isFs });
       if (this.screen === 'settings') this.show('settings');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.repeat) return;
+      if (this.container.querySelector('.modal-overlay')) return;
+      if (this.screen === 'preview3d') {
+        e.preventDefault();
+        this.show('mapselect');
+      } else if (this.screen === 'mapselect') {
+        e.preventDefault();
+        this.show('menu');
+      }
     });
   }
 
@@ -780,12 +800,24 @@ export class UIManager {
   // ───────────────────────────── Écrans & Menus ─────────────────────────────
 
   show(name) {
+    const prevScreen = this.screen;
     this.screen = name;
+    this.container.classList.toggle('menus-preview3d', name === 'preview3d');
+    if (this.game?.state === GameState.MENU && this.audio) {
+      if (name === 'preview3d') {
+        this.audio._unlock?.();
+        this.audio.startAmbient();
+      } else if (prevScreen === 'preview3d') {
+        this.audio.pauseAmbient(0.25);
+      }
+    }
     this.container.replaceChildren();
     if (!name) return;
 
     const builders = {
       menu: () => this._menuScreen(),
+      mapselect: () => this._mapSelectScreen(),
+      preview3d: () => this._preview3dScreen(),
       pause: () => this._pauseScreen(),
       gameover: () => this._gameOverScreen(),
       settings: () => this._settingsScreen(),
@@ -817,7 +849,10 @@ export class UIManager {
       h('h1', { class: 'title title-logo', id: 'screen-title' }, 'SlayZombie'),
       h('p', { class: 'subtitle' }, i18n.t('menu.tagline')),
       h('div', { class: 'buttons' },
-        this._button('menu.play', () => game.startGame(), 'btn-play'),
+        this._button('menu.play', () => {
+          if (this.maps.length > 0) this.show('mapselect');
+          else game.startGame();
+        }, 'btn-play'),
         this._button('menu.settings', () => this._openSettings('menu')),
         this._button('menu.quit', () => this._quitApp(), 'btn-quit')),
       game.save.bestScore > 0 && h('div', { class: 'best-score-row' },
@@ -894,16 +929,468 @@ export class UIManager {
 
   _gameOverScreen() {
     const { i18n, game } = this;
-    const r = game.lastResult ?? { score: 0, bestScore: game.save.bestScore, isNewBest: false, tainted: false };
+    const activeEntry = this._getSelectedMapEntry();
+    const mapId = game.lastResult?.mapId ?? activeEntry?.id ?? 'arena1';
+    const mapEntry = this.maps.find((m) => m.id === mapId) ?? activeEntry;
+    const mapName = mapEntry ? this._getMapDisplayName(mapEntry) : mapId;
+    const fallbackBest = game.save.getBestScore(mapId);
+    const r = game.lastResult ?? { score: 0, bestScore: fallbackBest, mapId, isNewBest: false, tainted: false };
     return h('section', { class: 'screen panel panel-danger', 'aria-labelledby': 'screen-title' },
       h('h1', { class: 'title', id: 'screen-title' }, i18n.t('gameover.title')),
       h('p', { class: 'score-line score-big' }, i18n.t('gameover.score', { score: r.score })),
-      h('p', { class: 'score-line' }, i18n.t('gameover.bestScore', { score: r.bestScore })),
+      h('p', { class: 'score-line' }, i18n.t('gameover.arenaBestScore', { map: mapName, score: r.bestScore })),
       r.isNewBest && h('p', { class: 'badge' }, i18n.t('gameover.newBest')),
       r.tainted && h('p', { class: 'hint' }, i18n.t('gameover.debugNotice')),
       h('div', { class: 'buttons' },
         this._button('gameover.retry', () => game.startGame(), 'btn-retry'),
+        this.maps.length > 1 && this._button('gameover.changeMap', () => {
+          game.quitToMenu();
+          this.show('mapselect');
+        }, 'btn-change-map'),
         this._button('gameover.menu', () => game.quitToMenu())));
+  }
+
+  // ───────────────────────────── Sélection & Prévisualisation de Carte ─────────────────────────────
+
+  _getSelectedMapEntry() {
+    const selectedId = this._getSelectedMapIdFn?.() ?? this.maps[0]?.id;
+    return this.maps.find((m) => m.id === selectedId) ?? this.maps[0] ?? null;
+  }
+
+  _resolveMapText(value) {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object') {
+      const lang = this.i18n?.language ?? 'fr';
+      const fallback = this.i18n?.fallback ?? 'fr';
+      return value[lang] ?? value[fallback] ?? Object.values(value)[0] ?? '';
+    }
+    return '';
+  }
+
+  _getMapDisplayName(entry) {
+    if (!entry) return '';
+    return this._resolveMapText(entry.data?.name) || entry.name || entry.id;
+  }
+
+  _getMapShapeLabel(entry) {
+    if (!entry) return '';
+    const resolved = this._resolveMapText(entry.data?.shape);
+    if (resolved) return resolved;
+    return this.i18n ? this.i18n.t('mapSelect.customShape') : '';
+  }
+
+  _getMapDescription(entry) {
+    if (!entry) return '';
+    const resolved = this._resolveMapText(entry.data?.description);
+    if (resolved) return resolved;
+    return this.i18n ? this.i18n.t('mapSelect.customDesc', { file: entry.file }) : '';
+  }
+
+  _chooseMap(mapId, targetScreen = 'mapselect') {
+    this._selectMapFn?.(mapId);
+    this.show(targetScreen);
+  }
+
+  _cycleMap(delta, targetScreen) {
+    if (this.maps.length < 2) return;
+    const current = this._getSelectedMapEntry();
+    const idx = Math.max(0, this.maps.findIndex((m) => m.id === current?.id));
+    const next = this.maps[(idx + delta + this.maps.length) % this.maps.length];
+    if (next) this._chooseMap(next.id, targetScreen);
+  }
+
+  /**
+   * Dessine un plan tactique 2D pixel-art fidèle de la carte sur un `<canvas>`.
+   */
+  _renderMapBlueprint(canvas, mapData, { maxWidth = 380, maxHeight = 235, minimal = false } = {}) {
+    if (!canvas || !mapData?.grid?.length) return;
+    const rows = mapData.grid.length;
+    const cols = mapData.grid[0].length;
+    const pad = minimal ? 2 : 8;
+
+    const rawScale = Math.min((maxWidth - pad * 2) / cols, (maxHeight - pad * 2) / rows);
+    const cellPx = minimal
+      ? Math.max(1, rawScale)
+      : Math.max(3, Math.floor(rawScale));
+
+    const drawW = Math.round(cols * cellPx);
+    const drawH = Math.round(rows * cellPx);
+    canvas.width = drawW + pad * 2;
+    canvas.height = drawH + pad * 2;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+
+    // Fond sombre du plan
+    ctx.fillStyle = '#0c0908';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Table des hauteurs d'obstacles déclarés
+    const obsMap = new Map();
+    for (const o of mapData.obstacles || []) {
+      obsMap.set(o.char, o);
+    }
+
+    // Couleur de mur sur le plan selon la surface configurée dans le JSON
+    const wallSurface = mapData.surfaces?.wall || 'wall';
+    const wallColors = {
+      wall: ['#3b2b23', '#563f34'],
+      bunker_wall: ['#233749', '#3e6282'],
+      lab_wall: ['#34494a', '#5a7f7d'],
+      foundry_wall: ['#451f15', '#7a3520'],
+    };
+    const [wallBaseCol, wallHiCol] = wallColors[wallSurface] || wallColors.wall;
+
+    // Pré-calcul léger des halos lumineux sur le sol (en mode détaillé)
+    const lights = !minimal && Array.isArray(mapData.lights) ? mapData.lights : [];
+
+    for (let r = 0; r < rows; r++) {
+      const line = mapData.grid[r];
+      for (let c = 0; c < cols; c++) {
+        const ch = line[c];
+        const x = Math.round(pad + c * cellPx);
+        const y = Math.round(pad + r * cellPx);
+        const w = Math.max(1, Math.round(pad + (c + 1) * cellPx) - x);
+        const hPx = Math.max(1, Math.round(pad + (r + 1) * cellPx) - y);
+
+        if (ch === '#') {
+          ctx.fillStyle = wallBaseCol;
+          ctx.fillRect(x, y, w, hPx);
+          if (!minimal && cellPx >= 4) {
+            ctx.fillStyle = wallHiCol;
+            ctx.fillRect(x, y, w, 1);
+          }
+          continue;
+        }
+
+        // Sol praticable + halo subtil des lampes proches
+        let floorR = 23, floorG = 19, floorB = 16;
+        if (lights.length > 0) {
+          let glow = 0;
+          for (const l of lights) {
+            const d = Math.hypot((c + 0.5) - l.x, (r + 0.5) - l.z);
+            const radCells = (l.distance || 20) / (mapData.cellSize || 2) * 0.55;
+            if (d < radCells) {
+              glow += (1 - d / radCells) * 0.35;
+            }
+          }
+          glow = Math.min(0.45, glow);
+          floorR = Math.round(floorR + 48 * glow);
+          floorG = Math.round(floorG + 32 * glow);
+          floorB = Math.round(floorB + 22 * glow);
+        }
+        ctx.fillStyle = `rgb(${floorR},${floorG},${floorB})`;
+        ctx.fillRect(x, y, w, hPx);
+
+        if (!minimal && cellPx >= 5) {
+          ctx.fillStyle = 'rgba(255,255,255,0.03)';
+          ctx.fillRect(x, y, w, 1);
+          ctx.fillRect(x, y, 1, hPx);
+        }
+
+        if (obsMap.has(ch)) {
+          const obs = obsMap.get(ch);
+          if (obs.height <= 0.8) {
+            ctx.fillStyle = '#c68642'; // Caisse basse (0.6m)
+          } else if (obs.height <= 1.3) {
+            ctx.fillStyle = '#f0a830'; // Caisse haute franchissable (1.1m)
+          } else {
+            ctx.fillStyle = '#7e8c99'; // Pilier béton haut (2.5m+)
+          }
+          const inset = !minimal && cellPx >= 6 ? 1 : 0;
+          ctx.fillRect(x + inset, y + inset, Math.max(1, w - inset * 2), Math.max(1, hPx - inset * 2));
+        } else if (ch === 'M') {
+          ctx.fillStyle = '#ff4433';
+          const mInset = !minimal && cellPx >= 6 ? 1 : 0;
+          ctx.fillRect(x + mInset, y + mInset, Math.max(2, w - mInset * 2), Math.max(2, hPx - mInset * 2));
+        } else if (ch === 'P') {
+          ctx.fillStyle = '#00e676';
+          ctx.fillRect(x, y, Math.max(2, w), Math.max(2, hPx));
+          if (!minimal && cellPx >= 5) {
+            ctx.strokeStyle = '#b9f6ca';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x - 0.5, y - 0.5, w + 1, hPx + 1);
+          }
+        }
+      }
+    }
+  }
+
+  _mapSelectScreen() {
+    const { i18n, game } = this;
+    const selected = this._getSelectedMapEntry();
+    if (!selected) {
+      return h('section', { class: 'screen panel' },
+        this._button('mapSelect.back', () => this.show('menu')));
+    }
+
+    const mapCards = this.maps.map((entry) => {
+      const isSelected = entry.id === selected.id;
+      const thumbCanvas = h('canvas', { class: 'map-thumb-canvas', 'aria-hidden': 'true' });
+      this._renderMapBlueprint(thumbCanvas, entry.data, { maxWidth: 84, maxHeight: 54, minimal: true });
+
+      const shapeText = this._getMapShapeLabel(entry);
+      const widthM = Math.round(entry.cols * entry.cellSize);
+      const depthM = Math.round(entry.rows * entry.cellSize);
+      const cardBest = game.save.getBestScore(entry.id);
+
+      return h('button', {
+        type: 'button',
+        class: `map-card-btn ${isSelected ? 'active' : ''}`,
+        onclick: () => {
+          if (!isSelected) this._chooseMap(entry.id, 'mapselect');
+        },
+        ondblclick: () => {
+          this._selectMapFn?.(entry.id);
+          game.startGame();
+        },
+      },
+        h('div', { class: 'map-card-thumb' }, thumbCanvas),
+        h('div', { class: 'map-card-info' },
+          h('div', { class: 'map-card-title-row' },
+            h('span', { class: 'map-card-name' }, this._getMapDisplayName(entry)),
+            shapeText && h('span', { class: 'map-card-shape' }, shapeText),
+          ),
+          h('span', { class: 'map-card-meta' },
+            i18n.t('mapSelect.cardDimensions', {
+              rows: entry.rows,
+              cols: entry.cols,
+              widthM,
+              depthM,
+            })),
+          h('span', { class: `map-card-best ${cardBest > 0 ? 'has-score' : ''}` },
+            cardBest > 0
+              ? i18n.t('mapSelect.cardBest', { score: cardBest })
+              : i18n.t('mapSelect.noBest')),
+        ),
+      );
+    });
+
+    const blueprintCanvas = h('canvas', {
+      class: 'map-blueprint-canvas',
+      role: 'img',
+      'aria-label': this._getMapDisplayName(selected),
+    });
+    this._renderMapBlueprint(blueprintCanvas, selected.data, { maxWidth: 410, maxHeight: 235 });
+
+    const legendDot = (color, labelKey) => h('span', { class: 'map-legend-item' },
+      h('span', { class: 'map-legend-swatch', style: `background:${color};` }),
+      h('span', {}, i18n.t(labelKey)),
+    );
+
+    const selWidthM = Math.round(selected.cols * selected.cellSize);
+    const selDepthM = Math.round(selected.rows * selected.cellSize);
+
+    return h('section', { class: 'screen panel panel-mapselect', 'aria-labelledby': 'screen-title' },
+      h('div', { class: 'mapselect-header' },
+        h('h1', { class: 'title', id: 'screen-title' }, i18n.t('mapSelect.title')),
+        h('p', { class: 'subtitle mapselect-subtitle' }, i18n.t('mapSelect.subtitle')),
+      ),
+
+      h('div', { class: 'mapselect-layout' },
+        h('div', { class: 'mapselect-list', role: 'listbox', 'aria-label': i18n.t('mapSelect.title') },
+          ...mapCards,
+        ),
+
+        h('div', { class: 'mapselect-preview-pane' },
+          h('div', { class: 'map-preview-topbar' },
+            h('div', { class: 'map-preview-titles' },
+              h('h2', { class: 'map-preview-name' }, this._getMapDisplayName(selected)),
+              this._getMapShapeLabel(selected) && h('span', { class: 'map-card-shape' }, this._getMapShapeLabel(selected)),
+            ),
+            h('div', { class: 'map-preview-tools' },
+              h('button', {
+                type: 'button',
+                class: 'btn-preview-tool',
+                onclick: () => this._openBlueprintModal(selected),
+              }, i18n.t('mapSelect.zoom2d')),
+              h('button', {
+                type: 'button',
+                class: 'btn-preview-tool btn-preview-3d',
+                onclick: () => this.show('preview3d'),
+              }, i18n.t('mapSelect.preview3d')),
+            ),
+          ),
+
+          h('div', {
+            class: 'map-blueprint-wrap',
+            onclick: () => this._openBlueprintModal(selected),
+            title: i18n.t('mapSelect.zoom2d'),
+          }, blueprintCanvas),
+
+          h('div', { class: 'map-legend' },
+            legendDot('#3b2b23', 'mapSelect.legend.wall'),
+            legendDot('#c68642', 'mapSelect.legend.lowCrate'),
+            legendDot('#f0a830', 'mapSelect.legend.highCrate'),
+            legendDot('#7e8c99', 'mapSelect.legend.pillar'),
+            legendDot('#00e676', 'mapSelect.legend.player'),
+            legendDot('#ff4433', 'mapSelect.legend.spawns'),
+          ),
+
+          h('p', { class: 'map-preview-desc' }, this._getMapDescription(selected)),
+
+          h('div', { class: 'map-stats-row map-stats-row-5' },
+            h('div', { class: 'map-stat-chip map-stat-chip-best' },
+              h('span', { class: 'map-stat-label' }, i18n.t('mapSelect.stats.best')),
+              h('div', { class: 'map-stat-best-line' },
+                h('strong', { class: 'map-stat-val map-stat-val-gold' },
+                  String(game.save.getBestScore(selected.id))),
+                game.save.getBestScore(selected.id) > 0 && h('button', {
+                  type: 'button',
+                  class: 'btn-reset-arena-score',
+                  title: i18n.t('menu.resetBestScore'),
+                  'aria-label': i18n.t('menu.resetBestScore'),
+                  onclick: () => this._confirmResetBestScore(selected),
+                }, '↺'),
+              ),
+            ),
+            h('div', { class: 'map-stat-chip' },
+              h('span', { class: 'map-stat-label' }, i18n.t('mapSelect.stats.grid')),
+              h('strong', { class: 'map-stat-val' }, `${selected.rows} × ${selected.cols}`),
+            ),
+            h('div', { class: 'map-stat-chip' },
+              h('span', { class: 'map-stat-label' }, i18n.t('mapSelect.stats.size')),
+              h('strong', { class: 'map-stat-val' },
+                `${selDepthM}×${selWidthM}×${Number((selected.ceilingHeight ?? 4).toFixed(1))}m`),
+            ),
+            h('div', { class: 'map-stat-chip' },
+              h('span', { class: 'map-stat-label' }, i18n.t('mapSelect.stats.spawns')),
+              h('strong', { class: 'map-stat-val' }, String(selected.spawnCount)),
+            ),
+            h('div', { class: 'map-stat-chip' },
+              h('span', { class: 'map-stat-label' }, i18n.t('mapSelect.stats.obstacles')),
+              h('strong', { class: 'map-stat-val' }, String(selected.obstacleCount)),
+            ),
+          ),
+        ),
+      ),
+
+      h('div', { class: 'mapselect-actions' },
+        h('button', {
+          type: 'button',
+          class: 'btn btn-secondary',
+          onclick: () => this.show('menu'),
+        }, i18n.t('mapSelect.back')),
+        h('button', {
+          type: 'button',
+          class: 'btn btn-secondary',
+          onclick: () => this.show('preview3d'),
+        }, i18n.t('mapSelect.preview3dFull')),
+        h('button', {
+          type: 'button',
+          class: 'btn btn-primary-launch',
+          id: 'btn-launch-map',
+          onclick: () => game.startGame(),
+        }, i18n.t('mapSelect.launch')),
+      ),
+    );
+  }
+
+  _preview3dScreen() {
+    const { i18n, game } = this;
+    const selected = this._getSelectedMapEntry();
+    const shape = this._getMapShapeLabel(selected);
+
+    return h('section', { class: 'preview3d-overlay', 'aria-label': i18n.t('mapSelect.preview3dFull') },
+      h('div', { class: 'preview3d-topbar' },
+        h('div', { class: 'preview3d-title-block' },
+          h('span', { class: 'preview3d-badge' }, i18n.t('mapSelect.preview3dBadge')),
+          h('h2', { class: 'preview3d-name' }, this._getMapDisplayName(selected)),
+          shape && h('span', { class: 'map-card-shape' }, shape),
+          selected && h('span', { class: 'preview3d-dims' }, `${selected.rows}×${selected.cols}`),
+        ),
+        h('p', { class: 'preview3d-hint' }, i18n.t('mapSelect.dragHint')),
+      ),
+
+      h('div', { class: 'preview3d-bottombar' },
+        this.maps.length > 1 && h('div', { class: 'preview3d-cycle-group' },
+          h('button', {
+            type: 'button',
+            class: 'btn btn-secondary btn-compact',
+            onclick: () => this._cycleMap(-1, 'preview3d'),
+          }, i18n.t('mapSelect.prevMap')),
+          h('button', {
+            type: 'button',
+            class: 'btn btn-secondary btn-compact',
+            onclick: () => this._cycleMap(1, 'preview3d'),
+          }, i18n.t('mapSelect.nextMap')),
+        ),
+        h('div', { class: 'preview3d-action-group' },
+          h('button', {
+            type: 'button',
+            class: 'btn btn-secondary btn-compact',
+            onclick: () => this.show('mapselect'),
+          }, i18n.t('mapSelect.backToSelect')),
+          h('button', {
+            type: 'button',
+            class: 'btn btn-primary-launch btn-compact',
+            onclick: () => game.startGame(),
+          }, i18n.t('mapSelect.launch')),
+        ),
+      ),
+    );
+  }
+
+  _openBlueprintModal(entry) {
+    if (!entry) return;
+    const { i18n } = this;
+    const modalOverlay = h('div', { class: 'modal-overlay' });
+
+    const closeModal = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      modalOverlay.remove();
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    const zoomCanvas = h('canvas', { class: 'map-blueprint-canvas map-blueprint-zoom' });
+    this._renderMapBlueprint(zoomCanvas, entry.data, { maxWidth: 680, maxHeight: 480 });
+
+    const legendDot = (color, labelKey) => h('span', { class: 'map-legend-item' },
+      h('span', { class: 'map-legend-swatch', style: `background:${color};` }),
+      h('span', {}, i18n.t(labelKey)),
+    );
+
+    const modalBox = h('div', {
+      class: 'modal-box modal-box-blueprint',
+      role: 'dialog',
+      'aria-modal': 'true',
+    },
+      h('div', { class: 'sources-modal-header' },
+        h('h2', { class: 'modal-title' }, `${this._getMapDisplayName(entry)} (${entry.rows}×${entry.cols})`),
+        h('p', { class: 'modal-subtitle' }, this._getMapDescription(entry)),
+      ),
+      h('div', { class: 'map-blueprint-modal-wrap' }, zoomCanvas),
+      h('div', { class: 'map-legend' },
+        legendDot('#3b2b23', 'mapSelect.legend.wall'),
+        legendDot('#c68642', 'mapSelect.legend.lowCrate'),
+        legendDot('#f0a830', 'mapSelect.legend.highCrate'),
+        legendDot('#7e8c99', 'mapSelect.legend.pillar'),
+        legendDot('#00e676', 'mapSelect.legend.player'),
+        legendDot('#ff4433', 'mapSelect.legend.spawns'),
+      ),
+      h('div', { class: 'modal-actions' },
+        h('button', {
+          type: 'button',
+          class: 'btn btn-sources-close',
+          onclick: closeModal,
+        }, i18n.t('sources.close')),
+      ),
+    );
+
+    modalOverlay.append(modalBox);
+    this.container.append(modalOverlay);
+    modalBox.querySelector('.btn-sources-close')?.focus();
   }
 
   _openSettings(from) {
@@ -1215,18 +1702,22 @@ export class UIManager {
     return h('button', { class: 'btn', type: 'button', id, onclick: onClick }, this.i18n.t(key));
   }
 
-  _confirmResetBestScore() {
+  _confirmResetBestScore(arenaEntry = null) {
     const { i18n, game } = this;
     const modalOverlay = h('div', { class: 'modal-overlay' });
+    const bodyText = arenaEntry
+      ? i18n.t('dialog.resetArenaScoreText', { map: this._getMapDisplayName(arenaEntry) })
+      : i18n.t('dialog.resetScoreText');
+
     const modalBox = h('div', { class: 'modal-box', role: 'dialog', 'aria-modal': 'true' },
       h('h2', { class: 'modal-title' }, i18n.t('dialog.resetScoreTitle')),
-      h('p', { class: 'modal-text' }, i18n.t('dialog.resetScoreText')),
+      h('p', { class: 'modal-text' }, bodyText),
       h('div', { class: 'modal-actions' },
         h('button', {
           class: 'btn-danger-confirm',
           type: 'button',
           onclick: () => {
-            game.save.resetBestScore();
+            game.save.resetBestScore(arenaEntry?.id ?? null);
             modalOverlay.remove();
             this.show(this.screen || 'menu');
           },

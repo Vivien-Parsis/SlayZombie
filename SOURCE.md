@@ -27,7 +27,7 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 | Activation & fin des boosts | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Arpèges ascendant/descendant) |
 | Fanfare de déblocage d'arme | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Accords polyphoniques) |
 | Dégâts joueur & impacts de balles | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Pitch drop & crunch) |
-| Drone d'ambiance post-apocalyptique | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs 55Hz désaccordés) |
+| Ambiances sonores procédurales par arène (`industrial`, `bunker`, `reactor`, `foundry`) | SlayZombie Engine | Interne (`engine/src/audio/AudioManager.js`) | CC0 (Domaine Public) | Généré (Web Audio API - Oscillateurs modulés LFO & bruit filtré paramétrés par JSON) |
 
 ## Textures d'environnement
 
@@ -38,6 +38,9 @@ Pour chaque ressource : nom, auteur, URL, licence, et mention « généré » av
 | Barricades de béton armé fissuré ('concrete') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, fer à béton apparent, Palette SZ-48) |
 | Dalles d'acier larmé & usine ('floor') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable 100% seamless, Palette SZ-48) |
 | Plafond technique à poutrelles IPN & gaines ('ceiling') | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable seamless, Palette SZ-48) |
+| Textures d'arène Bunker (`bunker_wall`, `ammo_crate`, `steel_pillar`, `bunker_floor`, `bunker_ceiling`) | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable seamless, Palette SZ-48) |
+| Textures d'arène Labo Bio (`lab_wall`, `bio_crate`, `containment_pillar`, `lab_floor`, `lab_ceiling`) | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable seamless, Palette SZ-48) |
+| Textures d'arène Fonderie (`foundry_wall`, `slag_crate`, `obsidian_pillar`, `foundry_floor`, `foundry_ceiling`) | SlayZombie Engine | Interne (`engine/sprite/WorldTextures.js`) | CC0 (Domaine Public) | Généré (HTML5 Canvas 2D 64×64 px, raccordable seamless, Palette SZ-48) |
 
 ## Polices
 

@@ -29,10 +29,16 @@ export class AudioManager {
 
     this.ctx = null;
     this.masterGain = null;
-    this.ambientGain = null;
-    this.ambientOsc1 = null;
-    this.ambientOsc2 = null;
-    this.ambientFilter = null;
+    this._ambientSession = null;
+    this._ambientConfig = {
+      preset: 'industrial',
+      baseFreq: 55,
+      detuneFreq: 57.5,
+      filterFreq: 220,
+      lfoRate: 0.14,
+      noiseLevel: 0.04,
+      gain: 0.14,
+    };
     this._unlocked = false;
     this._noiseBuffer = null;
 
@@ -759,54 +765,175 @@ export class AudioManager {
     osc.stop(now + 0.18);
   }
 
-  // ───────────────────────────── Ambiance Post-Apo ─────────────────────────────
+  // ───────────────────────────── Ambiance Post-Apo (Par Arène) ─────────────────────────────
 
-  startAmbient() {
-    if (!this.ctx || this._ambientRunning) return;
+  /**
+   * Met à jour le profil d'ambiance sonore selon le JSON de l'arène active.
+   * @param {object} [ambientCfg] Objet `ambient` validé de la carte
+   */
+  setAmbientConfig(ambientCfg) {
+    if (!ambientCfg) return;
+    this._ambientConfig = { ...this._ambientConfig, ...ambientCfg };
+    if (this._ambientRunning) {
+      this.startAmbient(true);
+    }
+  }
+
+  startAmbient(forceRestart = false) {
+    if (!this.ctx) return;
+    if (this._ambientRunning && !forceRestart) return;
+    if (forceRestart && this._ambientRunning) {
+      this.pauseAmbient(0.18);
+    }
+
     try {
+      if (this.ctx.state === 'suspended' && this._unlocked) {
+        this.ctx.resume().catch(() => {});
+      }
+
+      const cfg = this._ambientConfig || {};
+      const preset = cfg.preset || 'industrial';
+      const baseFreq = cfg.baseFreq ?? 55;
+      const detuneFreq = cfg.detuneFreq ?? (baseFreq * 1.045);
+      const filterFreq = cfg.filterFreq ?? 220;
+      const lfoRate = cfg.lfoRate ?? 0.14;
+      const noiseLevel = cfg.noiseLevel ?? 0.04;
+      const targetGain = cfg.gain ?? 0.14;
+
       const now = this.ctx.currentTime;
-      this.ambientGain = this.ctx.createGain();
-      this.ambientGain.gain.setValueAtTime(0.001, now);
-      this.ambientGain.gain.linearRampToValueAtTime(0.14, now + 2.0); // Montée douce
+      const sessionGain = this.ctx.createGain();
+      sessionGain.gain.setValueAtTime(0.0001, now);
+      sessionGain.gain.linearRampToValueAtTime(targetGain, now + 1.4);
+      sessionGain.connect(this.masterGain);
 
-      // 1. Drone de sub-basse sinistre
-      this.ambientOsc1 = this.ctx.createOscillator();
-      this.ambientOsc1.type = 'sine';
-      this.ambientOsc1.frequency.setValueAtTime(55, now); // La 55Hz
+      const sources = [];
 
-      // 2. Deuxième oscillateur désaccordé
-      this.ambientOsc2 = this.ctx.createOscillator();
-      this.ambientOsc2.type = 'triangle';
-      this.ambientOsc2.frequency.setValueAtTime(57.5, now);
+      // Oscillateurs principaux selon le preset de l'arène
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
 
-      // 3. Filtre résonant avec balayage
-      this.ambientFilter = this.ctx.createBiquadFilter();
-      this.ambientFilter.type = 'lowpass';
-      this.ambientFilter.frequency.setValueAtTime(220, now);
+      if (preset === 'bunker') {
+        osc1.type = 'sine';
+        osc2.type = 'sawtooth';
+        filter.type = 'lowpass';
+        filter.Q.value = 5.0;
+      } else if (preset === 'reactor') {
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        filter.type = 'bandpass';
+        filter.Q.value = 4.5;
+      } else if (preset === 'foundry') {
+        osc1.type = 'sawtooth';
+        osc2.type = 'sine';
+        filter.type = 'lowpass';
+        filter.Q.value = 3.2;
+      } else {
+        // 'industrial'
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        filter.type = 'lowpass';
+        filter.Q.value = 2.2;
+      }
 
-      this.ambientOsc1.connect(this.ambientFilter);
-      this.ambientOsc2.connect(this.ambientFilter);
-      this.ambientFilter.connect(this.ambientGain);
-      this.ambientGain.connect(this.masterGain);
+      osc1.frequency.setValueAtTime(baseFreq, now);
+      osc2.frequency.setValueAtTime(detuneFreq, now);
+      filter.frequency.setValueAtTime(filterFreq, now);
 
-      this.ambientOsc1.start(now);
-      this.ambientOsc2.start(now);
+      // Modulation lente (LFO) du filtre pour donner vie à l'espace acoustique
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(lfoRate, now);
+      lfoGain.gain.setValueAtTime(filterFreq * 0.35, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      // Sur le preset 'reactor', léger vibrato harmonique lent sur le 2e oscillateur
+      if (preset === 'reactor') {
+        const vibGain = this.ctx.createGain();
+        vibGain.gain.setValueAtTime(1.8, now);
+        lfo.connect(vibGain);
+        vibGain.connect(osc2.frequency);
+      }
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(sessionGain);
+
+      osc1.start(now);
+      osc2.start(now);
+      lfo.start(now);
+      sources.push(osc1, osc2, lfo);
+
+      // Couche atmosphérique bruitée (souffle de ventilation, tirage de fourneau, vapeur cryo)
+      if (this._noiseBuffer && noiseLevel > 0) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this._noiseBuffer;
+        noise.loop = true;
+
+        const nFilter = this.ctx.createBiquadFilter();
+        const nGain = this.ctx.createGain();
+
+        if (preset === 'foundry') {
+          nFilter.type = 'bandpass';
+          nFilter.frequency.setValueAtTime(190, now);
+          nFilter.Q.value = 1.6;
+        } else if (preset === 'reactor') {
+          nFilter.type = 'bandpass';
+          nFilter.frequency.setValueAtTime(920, now);
+          nFilter.Q.value = 3.5;
+        } else if (preset === 'bunker') {
+          nFilter.type = 'lowpass';
+          nFilter.frequency.setValueAtTime(140, now);
+          nFilter.Q.value = 1.2;
+        } else {
+          nFilter.type = 'bandpass';
+          nFilter.frequency.setValueAtTime(340, now);
+          nFilter.Q.value = 2.0;
+        }
+
+        nGain.gain.setValueAtTime(noiseLevel, now);
+        noise.connect(nFilter);
+        nFilter.connect(nGain);
+        nGain.connect(sessionGain);
+        noise.start(now);
+        sources.push(noise);
+      }
+
+      this._ambientSession = { gain: sessionGain, sources };
       this._ambientRunning = true;
     } catch (e) {
       console.warn('[Audio] Erreur démarrage ambiance :', e);
     }
   }
 
-  pauseAmbient() {
-    if (!this._ambientRunning || !this.ambientGain || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    this.ambientGain.gain.linearRampToValueAtTime(0.001, now + 0.4);
-    setTimeout(() => {
-      try {
-        this.ambientOsc1?.stop();
-        this.ambientOsc2?.stop();
-      } catch {}
+  pauseAmbient(fadeSeconds = 0.4) {
+    if (!this._ambientSession || !this.ctx) {
       this._ambientRunning = false;
-    }, 450);
+      return;
+    }
+    const session = this._ambientSession;
+    this._ambientSession = null;
+    this._ambientRunning = false;
+
+    const now = this.ctx.currentTime;
+    try {
+      session.gain.gain.cancelScheduledValues(now);
+      session.gain.gain.setValueAtTime(Math.max(0.0001, session.gain.gain.value), now);
+      session.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSeconds);
+    } catch {}
+
+    setTimeout(() => {
+      for (const src of session.sources) {
+        try {
+          src.stop();
+          src.disconnect();
+        } catch {}
+      }
+      try {
+        session.gain.disconnect();
+      } catch {}
+    }, Math.ceil(fadeSeconds * 1000) + 60);
   }
 }
