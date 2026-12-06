@@ -286,6 +286,7 @@ SlayZombie/
 ### Phase 10 — Évolutions futures
 
 - [ ] Nouvelles maps (arènes avec obstacles)
-- [ ] Editeur de maps
 - [ ] Écran de sélection de map avant de lancer une partie
+- [ ] Editeur de maps
 - [ ] Notion de roguelike : (item) buff perma a choix a tout les boss
+- [ ] Ajout du support de manette

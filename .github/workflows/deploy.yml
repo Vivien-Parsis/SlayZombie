@@ -1,8 +1,15 @@
-name: Deploy Front to VPS
+name: Deploy Game to VPS
 
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - '.github/**'
+      - '*.md'
+      - '.gitignore'
+      - 'LICENSE'
 
 jobs:
   deploy:
