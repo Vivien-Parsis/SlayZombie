@@ -296,6 +296,7 @@ function bootstrap() {
       i18n,
       player,
       weapons,
+      enemies,
       waveManager,
       boosts,
       drops,

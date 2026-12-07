@@ -1,4 +1,5 @@
 import { GameState } from '../core/Game.js';
+import { PALETTE } from '../core/Palette.js';
 import { renderWeaponHudIcon } from '../../sprite/WeaponSprites.js';
 import { renderBoostHudIcon } from '../../sprite/ItemSprites.js';
 import sourceMarkdown from '../../../SOURCE.md?raw';
@@ -43,6 +44,7 @@ export class UIManager {
     this.game = null;
     this.player = null;
     this.weapons = null;
+    this.enemies = null;
     this.waveManager = null;
     this.boosts = null;
     this.drops = null;
@@ -159,11 +161,12 @@ export class UIManager {
   /**
    * Branche le jeu, les composants de gameplay et initialise le HUD.
    */
-  attach({ game, i18n, player, weapons, waveManager, boosts, drops, audio = null, maps = [], selectMap = null, getSelectedMapId = null }) {
+  attach({ game, i18n, player, weapons, enemies = null, waveManager, boosts, drops, audio = null, maps = [], selectMap = null, getSelectedMapId = null }) {
     this.game = game;
     this.i18n = i18n;
     this.player = player;
     this.weapons = weapons;
+    this.enemies = enemies ?? waveManager?.enemies ?? null;
     this.waveManager = waveManager;
     this.boosts = boosts;
     this.drops = drops;
@@ -402,6 +405,15 @@ export class UIManager {
     this._scoreLabelEl = h('span', { id: 'hud-score-label' }, `${this.i18n?.t('hud.score') ?? 'SCORE'} :`);
     this._scoreValEl = h('span', { id: 'hud-score-val' }, '0');
     this._waveValEl = h('span', { id: 'hud-wave-val' }, this.i18n?.t('waves.preparation') ?? 'PRÉPARATION');
+    this._compassCanvas = h('canvas', {
+      id: 'hud-compass-canvas',
+      width: 284,
+      height: 34,
+      role: 'img',
+      'aria-label': this.i18n?.t('hud.compass.label') ?? 'Boussole',
+    });
+    this._compassBoxEl = h('div', { id: 'hud-compass-box' }, this._compassCanvas);
+    this._buildCompassIcons();
     this._interValEl = h('div', { id: 'hud-intermission-val' });
     this._fpsValEl = h('span', { id: 'hud-fps-val' }, `${this._currentFps} FPS`);
     this._fpsBoxEl = h('div', { class: 'hud-panel', id: 'hud-fps-box' }, this._fpsValEl);
@@ -410,11 +422,293 @@ export class UIManager {
       h('div', { class: 'hud-panel', id: 'hud-score-box' }, this._scoreLabelEl, this._scoreValEl),
       h('div', { id: 'hud-wave-center' },
         h('div', { class: 'hud-panel', id: 'hud-wave-box' }, this._waveValEl),
+        this._compassBoxEl,
         this._interValEl),
       this._fpsBoxEl,
     );
     this._bannerEl = h('div', { id: 'hud-center-banner' });
     this.hud.append(this._topBar, this._bannerEl);
+  }
+
+  /**
+   * Pré-génère les icônes pixel-art grand format de la boussole (palette SZ-48).
+   */
+  _buildCompassIcons() {
+    const bake = (rows, legend) => {
+      const hPx = rows.length;
+      const wPx = rows[0].length;
+      const c = document.createElement('canvas');
+      c.width = wPx;
+      c.height = hPx;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      for (let y = 0; y < hPx; y++) {
+        const line = rows[y];
+        for (let x = 0; x < wPx; x++) {
+          const col = legend[line[x]];
+          if (col) {
+            ctx.fillStyle = col;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+      return c;
+    };
+
+    // Zombie normal (11×10) : Tête de mort-vivant aux yeux rouges vifs
+    this._normalCompassIcon = bake([
+      '...#####...',
+      '..#BBBBB#..',
+      '.#BMMMMMB#.',
+      '.#MVV#VVM#.',
+      '.#MVV#VVM#.',
+      '.#MNNNNNM#.',
+      '..#NN#NN#..',
+      '..#W#N#W#..',
+      '...#####...',
+    ], {
+      '#': PALETTE.voidBlack,
+      B: PALETTE.bileHighlight,
+      M: PALETTE.sicklyMoss,
+      N: PALETTE.necroticOlive,
+      V: PALETTE.vitalCarmine,
+      W: PALETTE.parchmentWhite,
+    });
+
+    // Cracheur / Spitter (13×11) : Tête mutante violette suintant l'acide vert radioactif
+    this._spitterCompassIcon = bake([
+      '....#####....',
+      '..##UUUUU##..',
+      '.#UUBBBBBBU#.',
+      '.#UBLLLLLBU#.',
+      '.#ULT#U#TLU#.',
+      '.#ULT#U#TLU#.',
+      '..#ULLLLLU#..',
+      '...#LTTTL#...',
+      '....#LLL#....',
+      '.....###.....',
+    ], {
+      '#': PALETTE.voidBlack,
+      U: PALETTE.spitterViolet,
+      B: PALETTE.bruisedViolet,
+      L: PALETTE.radioactiveLime,
+      T: PALETTE.toxicVapour,
+    });
+
+    // Icône spéciale Élite (17×14) : Grand casque/bouclier blindé bleu-cyan à visière dorée
+    this._eliteCompassIcon = bake([
+      '.....#######.....',
+      '...##CCCCCCC##...',
+      '..#CCBBBBBBBCC#..',
+      '.#CBBBBBBBBBBBC#.',
+      '.#BBFFFFFFFFFBB#.',
+      '.#BBFFFFYFFFFBB#.',
+      '.#BB##YY#YY##BB#.',
+      '.#BBBBBBBBBBBBB#.',
+      '..#BBBBKKKBBBB#..',
+      '..#BBBKKKKKBBB#..',
+      '...#BBKKKKKBB#...',
+      '....#BKKKKKB#....',
+      '.....##KKK##.....',
+      '.......###.......',
+    ], {
+      '#': PALETTE.voidBlack,
+      C: PALETTE.cyanBeacon,
+      B: PALETTE.tacticalBlue,
+      K: PALETTE.kevlarSlate,
+      F: PALETTE.flashYellow,
+      Y: PALETTE.brassYellow,
+    });
+
+    // Icône spéciale Boss Goliath (23×14) : Grand crâne démoniaque cornu écarlate aux yeux incandescents
+    this._bossCompassIcon = bake([
+      '..##...............##..',
+      '.#WW#.....###.....#WW#.',
+      '#WWW##..##VVV##..##WWW#',
+      '#WWPP###VVVVVVV###PPWW#',
+      '.#PPP##VVVAAAVVV##PPP#.',
+      '..###VVVVAAAAAVVVV###..',
+      '....#VVAAAAAAAAAVV#....',
+      '....#AAFFF#A#FFFAA#....',
+      '....#AFFFF#G#FFFFA#....',
+      '....#AAFF##G##FFAA#....',
+      '.....#AAAGGGGGAAA#.....',
+      '.....#AGGGGGGGGGA#.....',
+      '......#W#W#G#W#W#......',
+      '.......#########.......',
+    ], {
+      '#': PALETTE.voidBlack,
+      W: PALETTE.parchmentWhite,
+      P: PALETTE.bleachedStone,
+      V: PALETTE.vitalCarmine,
+      A: PALETTE.arterialRed,
+      G: PALETTE.goreCrimson,
+      F: PALETTE.flashYellow,
+    });
+  }
+
+  /**
+   * Met à jour la boussole directionnelle des ennemis (60 FPS, zéro allocation DOM, sans points cardinaux).
+   */
+  _updateCompass() {
+    const canvas = this._compassCanvas;
+    if (!canvas || !this.player || !this.game) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const centerX = W >> 1;
+    const midY = H >> 1;
+    const marginX = 18;
+    const innerHalfW = (W - marginX * 2) * 0.5;
+    const HALF_SPAN = 95 * DEG; // ±95° en vue frontale, au-delà épinglé aux bords avec flèche arrière
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, W, H);
+
+    // Fond sombre du ruban de boussole
+    ctx.fillStyle = PALETTE.ashBlack;
+    ctx.fillRect(0, 0, W, H);
+
+    // Rail horizontal central subtil
+    ctx.fillStyle = PALETTE.deepCharcoal;
+    ctx.fillRect(marginX, midY, W - marginX * 2, 1);
+
+    // Orientation horizontale réelle de la caméra (hors recul visuel temporaire)
+    const yaw = (this.game.camera?.rotation.y ?? 0) - (this.player.recoilYaw ?? 0);
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+
+    // Graduations angulaires discrètes (sans N/S/E/O) pour ressentir la rotation caméra
+    for (let degStep = 0; degStep < 360; degStep += 22.5) {
+      const rad = degStep * DEG;
+      const wx = Math.sin(rad);
+      const wz = -Math.cos(rad);
+      const rel = Math.atan2(wx * rightX + wz * rightZ, wx * fwdX + wz * fwdZ);
+      if (Math.abs(rel) <= HALF_SPAN) {
+        const tx = Math.round(centerX + (rel / HALF_SPAN) * innerHalfW);
+        const isMajor = degStep % 45 === 0;
+        ctx.fillStyle = isMajor ? PALETTE.concreteGrey : PALETTE.charcoal;
+        const tickH = isMajor ? 4 : 2;
+        ctx.fillRect(tx, 2, 1, tickH);
+        ctx.fillRect(tx, H - 2 - tickH, 1, tickH);
+      }
+    }
+
+    // Repère central d'axe de visée (0°)
+    ctx.fillStyle = PALETTE.muzzleAmber;
+    ctx.fillRect(centerX - 2, 0, 5, 2);
+    ctx.fillRect(centerX - 1, 2, 3, 1);
+    ctx.fillRect(centerX, 3, 1, 1);
+    ctx.fillRect(centerX - 2, H - 2, 5, 2);
+    ctx.fillRect(centerX - 1, H - 3, 3, 1);
+    ctx.fillRect(centerX, H - 4, 1, 1);
+
+    // Rendu des ennemis actifs en 4 passes d'importance (Normal → Cracheur → Élite → Boss au premier plan)
+    const mobs = this.enemies?.activeMobs ?? this.waveManager?.enemies?.activeMobs;
+    if (!mobs || mobs.length === 0) return;
+
+    const px = this.player.body.x;
+    const pz = this.player.body.z;
+    const pulse = 0.5 + 0.5 * Math.sin((this.game.elapsed ?? 0) * 7);
+
+    let rearLeftTier = 0;  // 0: aucun, 1: normal, 2: spitter, 3: elite, 4: boss
+    let rearRightTier = 0;
+    const tierOrder = ['normal', 'spitter', 'elite', 'boss'];
+
+    for (let tierIdx = 0; tierIdx < 4; tierIdx++) {
+      const targetType = tierOrder[tierIdx];
+      const tierRank = tierIdx + 1;
+
+      for (let i = 0; i < mobs.length; i++) {
+        const mob = mobs[i];
+        if (!mob || !mob.isAlive || mob.type !== targetType || mob.state === 'DYING' || mob.state === 'DEAD') {
+          continue;
+        }
+
+        const dx = mob.body.x - px;
+        const dz = mob.body.z - pz;
+        const dist = Math.hypot(dx, dz);
+        const rel = Math.atan2(dx * rightX + dz * rightZ, dx * fwdX + dz * fwdZ);
+
+        let bx;
+        if (Math.abs(rel) <= HALF_SPAN) {
+          bx = Math.round(centerX + (rel / HALF_SPAN) * innerHalfW);
+        } else if (rel < 0) {
+          bx = marginX - 2;
+          if (tierRank > rearLeftTier) rearLeftTier = tierRank;
+        } else {
+          bx = W - marginX + 2;
+          if (tierRank > rearRightTier) rearRightTier = tierRank;
+        }
+
+        if (targetType === 'boss' && this._bossCompassIcon) {
+          // Halo pulsant derrière la grande icône du Boss Goliath (23×14)
+          ctx.fillStyle = pulse > 0.5 ? PALETTE.flashYellow : PALETTE.vitalCarmine;
+          ctx.fillRect(bx - 8, midY - 7, 17, 15);
+          ctx.drawImage(
+            this._bossCompassIcon,
+            Math.round(bx - this._bossCompassIcon.width * 0.5),
+            Math.round(midY - this._bossCompassIcon.height * 0.5),
+          );
+        } else if (targetType === 'elite' && this._eliteCompassIcon) {
+          // Grande icône spéciale Élite (17×14)
+          ctx.drawImage(
+            this._eliteCompassIcon,
+            Math.round(bx - this._eliteCompassIcon.width * 0.5),
+            Math.round(midY - this._eliteCompassIcon.height * 0.5),
+          );
+        } else if (targetType === 'spitter' && this._spitterCompassIcon) {
+          // Icône Cracheur (13×11, légèrement agrandie si très proche)
+          const scale = dist < 10 ? 1.18 : 1;
+          const dw = Math.round(this._spitterCompassIcon.width * scale);
+          const dh = Math.round(this._spitterCompassIcon.height * scale);
+          ctx.drawImage(
+            this._spitterCompassIcon,
+            Math.round(bx - dw * 0.5),
+            Math.round(midY - dh * 0.5),
+            dw,
+            dh,
+          );
+        } else if (this._normalCompassIcon) {
+          // Icône Zombie normal (11×9, légèrement agrandie si très proche)
+          const scale = dist < 8 ? 1.2 : 1;
+          const dw = Math.round(this._normalCompassIcon.width * scale);
+          const dh = Math.round(this._normalCompassIcon.height * scale);
+          ctx.drawImage(
+            this._normalCompassIcon,
+            Math.round(bx - dw * 0.5),
+            Math.round(midY - dh * 0.5),
+            dw,
+            dh,
+          );
+        }
+      }
+    }
+
+    // Grands chevrons d'alerte latéraux (◄ / ►) si des ennemis se trouvent dans le dos du joueur
+    const tierColor = (tier) => {
+      if (tier === 4) return pulse > 0.4 ? PALETTE.flashYellow : PALETTE.vitalCarmine;
+      if (tier === 3) return PALETTE.cyanBeacon;
+      if (tier === 2) return PALETTE.radioactiveLime;
+      return PALETTE.vitalCarmine;
+    };
+
+    if (rearLeftTier > 0) {
+      ctx.fillStyle = tierColor(rearLeftTier);
+      for (let c = 0; c < 4; c++) {
+        ctx.fillRect(2 + c, midY - c, 2, c * 2 + 1);
+      }
+    }
+    if (rearRightTier > 0) {
+      ctx.fillStyle = tierColor(rearRightTier);
+      for (let c = 0; c < 4; c++) {
+        ctx.fillRect(W - 4 - c, midY - c, 2, c * 2 + 1);
+      }
+    }
   }
 
   _buildBottomBarDom() {
@@ -627,6 +921,9 @@ export class UIManager {
       }
     }
 
+    // Mise à jour de la boussole tactique des ennemis sous la bulle de vague
+    this._updateCompass();
+
     // Décompte de la bannière centrale
     if (this._bannerTimer > 0) {
       this._bannerTimer -= dt;
@@ -753,6 +1050,7 @@ export class UIManager {
       if (this._ammoLabelEl) this._ammoLabelEl.textContent = this.i18n.t('hud.ammo');
       if (this._ammoInfEl) this._ammoInfEl.textContent = this.i18n.t('hud.infinite');
       if (this._reloadTextEl) this._reloadTextEl.textContent = this.i18n.t('hud.reloading');
+      if (this._compassCanvas) this._compassCanvas.setAttribute('aria-label', this.i18n.t('hud.compass.label'));
     }
     this._updateWeaponDisplay();
   }

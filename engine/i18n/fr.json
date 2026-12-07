@@ -155,6 +155,9 @@
     "reloading": "RECHARGEMENT...",
     "infinite": "∞",
     "headshot": "HEADSHOT !",
+    "compass": {
+      "label": "Boussole tactique des ennemis"
+    },
     "pickup": {
       "heal": "+{amount} PV",
       "armor": "+{amount} ARMURE",

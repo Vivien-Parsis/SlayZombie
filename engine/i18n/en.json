@@ -155,6 +155,9 @@
     "reloading": "RELOADING...",
     "infinite": "∞",
     "headshot": "HEADSHOT!",
+    "compass": {
+      "label": "Tactical enemy compass"
+    },
     "pickup": {
       "heal": "+{amount} HP",
       "armor": "+{amount} ARMOR",
