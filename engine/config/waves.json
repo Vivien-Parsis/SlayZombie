@@ -25,6 +25,20 @@
     "startWave": 3,
     "share": 0.2
   },
+  "standardPool": {
+    "normal": {
+      "startWave": 1,
+      "weight": 52
+    },
+    "crawler": {
+      "startWave": 1,
+      "weight": 25
+    },
+    "bat": {
+      "startWave": 1,
+      "weight": 23
+    }
+  },
   "boss": {
     "everyNWaves": 10
   },

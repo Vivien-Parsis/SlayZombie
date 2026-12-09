@@ -455,7 +455,7 @@ export class UIManager {
       return c;
     };
 
-    // Zombie normal (11×10) : Tête de mort-vivant aux yeux rouges vifs
+    // Zombie normal (11×9) : Tête de mort-vivant aux yeux rouges vifs
     this._normalCompassIcon = bake([
       '...#####...',
       '..#BBBBB#..',
@@ -472,6 +472,44 @@ export class UIManager {
       M: PALETTE.sicklyMoss,
       N: PALETTE.necroticOlive,
       V: PALETTE.vitalCarmine,
+      W: PALETTE.parchmentWhite,
+    });
+
+    // Rampant / Crawler (13×8) : Crâne bas écorché + griffes étalées au ras du sol
+    this._crawlerCompassIcon = bake([
+      '....#####....',
+      '...#PNNNP#...',
+      '.##NFF#FFN##.',
+      '#W#NVV#VVN#W#',
+      '#W##NNNNN##W#',
+      '.###W#R#W###.',
+      '....#####....',
+    ], {
+      '#': PALETTE.voidBlack,
+      P: PALETTE.bleachedStone,
+      N: PALETTE.sicklyMoss,
+      F: PALETTE.flashYellow,
+      V: PALETTE.vitalCarmine,
+      R: PALETTE.arterialRed,
+      W: PALETTE.parchmentWhite,
+    });
+
+    // Chauve-souris infectée / Bat (15×9) : Silhouette ailée déployée aux yeux écarlates
+    this._batCompassIcon = bake([
+      '.#...#...#...#.',
+      '#U#.#U###U#.#U#',
+      '#UU#UBBBBBU#UU#',
+      '#UUUUUV#VUUUUU#',
+      '.#UUUUF#FUUUU#.',
+      '.#U#UUBBBUU#U#.',
+      '..#..#W#W#..#..',
+      '......###......',
+    ], {
+      '#': PALETTE.voidBlack,
+      U: PALETTE.spitterViolet,
+      B: PALETTE.bruisedViolet,
+      V: PALETTE.vitalCarmine,
+      F: PALETTE.flashYellow,
       W: PALETTE.parchmentWhite,
     });
 
@@ -607,7 +645,7 @@ export class UIManager {
     ctx.fillRect(centerX - 1, H - 3, 3, 1);
     ctx.fillRect(centerX, H - 4, 1, 1);
 
-    // Rendu des ennemis actifs en 4 passes d'importance (Normal → Cracheur → Élite → Boss au premier plan)
+    // Rendu des ennemis actifs par ordre d'importance (Normal → Rampant → Chauve-souris → Cracheur → Élite → Boss)
     const mobs = this.enemies?.activeMobs ?? this.waveManager?.enemies?.activeMobs;
     if (!mobs || mobs.length === 0) return;
 
@@ -615,13 +653,16 @@ export class UIManager {
     const pz = this.player.body.z;
     const pulse = 0.5 + 0.5 * Math.sin((this.game.elapsed ?? 0) * 7);
 
-    let rearLeftTier = 0;  // 0: aucun, 1: normal, 2: spitter, 3: elite, 4: boss
+    let rearLeftTier = 0;  // 0: aucun, 1: normal/crawler, 2: bat, 3: spitter, 4: elite, 5: boss
     let rearRightTier = 0;
-    const tierOrder = ['normal', 'spitter', 'elite', 'boss'];
+    const tierOrder = ['normal', 'crawler', 'bat', 'spitter', 'elite', 'boss'];
 
-    for (let tierIdx = 0; tierIdx < 4; tierIdx++) {
+    for (let tierIdx = 0; tierIdx < tierOrder.length; tierIdx++) {
       const targetType = tierOrder[tierIdx];
-      const tierRank = tierIdx + 1;
+      const tierRank = targetType === 'boss' ? 5
+        : targetType === 'elite' ? 4
+        : targetType === 'spitter' ? 3
+        : targetType === 'bat' ? 2 : 1;
 
       for (let i = 0; i < mobs.length; i++) {
         const mob = mobs[i];
@@ -662,7 +703,6 @@ export class UIManager {
             Math.round(midY - this._eliteCompassIcon.height * 0.5),
           );
         } else if (targetType === 'spitter' && this._spitterCompassIcon) {
-          // Icône Cracheur (13×11, légèrement agrandie si très proche)
           const scale = dist < 10 ? 1.18 : 1;
           const dw = Math.round(this._spitterCompassIcon.width * scale);
           const dh = Math.round(this._spitterCompassIcon.height * scale);
@@ -670,6 +710,28 @@ export class UIManager {
             this._spitterCompassIcon,
             Math.round(bx - dw * 0.5),
             Math.round(midY - dh * 0.5),
+            dw,
+            dh,
+          );
+        } else if (targetType === 'bat' && this._batCompassIcon) {
+          const scale = dist < 9 ? 1.2 : 1;
+          const dw = Math.round(this._batCompassIcon.width * scale);
+          const dh = Math.round(this._batCompassIcon.height * scale);
+          ctx.drawImage(
+            this._batCompassIcon,
+            Math.round(bx - dw * 0.5),
+            Math.round(midY - dh * 0.5) - 2,
+            dw,
+            dh,
+          );
+        } else if (targetType === 'crawler' && this._crawlerCompassIcon) {
+          const scale = dist < 8 ? 1.2 : 1;
+          const dw = Math.round(this._crawlerCompassIcon.width * scale);
+          const dh = Math.round(this._crawlerCompassIcon.height * scale);
+          ctx.drawImage(
+            this._crawlerCompassIcon,
+            Math.round(bx - dw * 0.5),
+            Math.round(midY - dh * 0.5) + 3,
             dw,
             dh,
           );
@@ -691,9 +753,10 @@ export class UIManager {
 
     // Grands chevrons d'alerte latéraux (◄ / ►) si des ennemis se trouvent dans le dos du joueur
     const tierColor = (tier) => {
-      if (tier === 4) return pulse > 0.4 ? PALETTE.flashYellow : PALETTE.vitalCarmine;
-      if (tier === 3) return PALETTE.cyanBeacon;
-      if (tier === 2) return PALETTE.radioactiveLime;
+      if (tier === 5) return pulse > 0.4 ? PALETTE.flashYellow : PALETTE.vitalCarmine;
+      if (tier === 4) return PALETTE.cyanBeacon;
+      if (tier === 3) return PALETTE.radioactiveLime;
+      if (tier === 2) return PALETTE.mutagenPink;
       return PALETTE.vitalCarmine;
     };
 

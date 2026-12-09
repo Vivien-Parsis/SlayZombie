@@ -12,6 +12,34 @@
       "headRatio": 0.25,
       "color": "#4a6844"
     },
+    "crawler": {
+      "name": "Rampant",
+      "health": 38,
+      "speed": 3.75,
+      "damage": 11,
+      "attackRate": 1.15,
+      "attackRange": 1.15,
+      "radius": 0.38,
+      "height": 0.82,
+      "spriteWidth": 1.28,
+      "headRatio": 0.42,
+      "color": "#5c7b50"
+    },
+    "bat": {
+      "name": "Chauve-souris infectée",
+      "health": 24,
+      "speed": 4.6,
+      "damage": 8,
+      "attackRate": 1.25,
+      "attackRange": 1.15,
+      "radius": 0.34,
+      "height": 0.85,
+      "spriteWidth": 1.36,
+      "headRatio": 0.40,
+      "flying": true,
+      "flyHeight": 1.45,
+      "color": "#794a96"
+    },
     "spitter": {
       "name": "Cracheur",
       "health": 35,

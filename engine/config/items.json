@@ -22,6 +22,26 @@
         { "item": "helmet", "weight": 6 }
       ]
     },
+    "crawler": {
+      "dropChance": 0.34,
+      "entries": [
+        { "item": "ammo_bullets", "weight": 40 },
+        { "item": "ammo_shells", "weight": 26 },
+        { "item": "ammo_rockets", "weight": 8 },
+        { "item": "medkit", "weight": 20 },
+        { "item": "helmet", "weight": 6 }
+      ]
+    },
+    "bat": {
+      "dropChance": 0.30,
+      "entries": [
+        { "item": "ammo_bullets", "weight": 46 },
+        { "item": "ammo_shells", "weight": 22 },
+        { "item": "ammo_rockets", "weight": 6 },
+        { "item": "medkit", "weight": 20 },
+        { "item": "helmet", "weight": 6 }
+      ]
+    },
     "spitter": {
       "dropChance": 0.42,
       "entries": [

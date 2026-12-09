@@ -164,8 +164,9 @@ export class FxManager {
   spawnMobDeath(position, type = 'normal', headshot = false) {
     const isBoss = type === 'boss';
     const isSpitter = type === 'spitter';
+    const isBat = type === 'bat';
     const count = isBoss ? 24 : (headshot ? 12 : 8);
-    const baseColor = isSpitter ? 0x76ff03 : (isBoss ? 0xff1744 : 0xb71c1c);
+    const baseColor = isSpitter ? 0x76ff03 : isBat ? 0x9c27b0 : (isBoss ? 0xff1744 : 0xb71c1c);
 
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;

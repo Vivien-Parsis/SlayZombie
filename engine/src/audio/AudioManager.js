@@ -498,7 +498,17 @@ export class AudioManager {
     this._lastGroanTime = now;
 
     const isBoss = type === 'boss';
-    this._notifySubtitle(isBoss ? 'boss_roar' : 'zombie_groan', isBoss ? '[Rugissement du Goliath]' : '[Râle de zombie]');
+    const isBat = type === 'bat';
+    const isCrawler = type === 'crawler';
+    const subKey = isBoss ? 'boss_roar' : isBat ? 'bat_screech' : isCrawler ? 'crawler_hiss' : 'zombie_groan';
+    const subFallback = isBoss
+      ? '[Rugissement du Goliath]'
+      : isBat
+      ? '[Cri de chauve-souris infectée]'
+      : isCrawler
+      ? '[Sifflement de rampant]'
+      : '[Râle de zombie]';
+    this._notifySubtitle(subKey, subFallback);
 
     const panner = this._createPanner(position);
     const osc1 = this.ctx.createOscillator();
@@ -506,18 +516,18 @@ export class AudioManager {
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
 
-    osc1.type = 'sawtooth';
-    osc2.type = 'triangle';
-    const baseFreq = isBoss ? 48 : 85;
+    osc1.type = isBat ? 'triangle' : 'sawtooth';
+    osc2.type = isBat ? 'sine' : 'triangle';
+    const baseFreq = isBoss ? 48 : isBat ? 680 : isCrawler ? 115 : 85;
     osc1.frequency.setValueAtTime(baseFreq, now);
-    osc2.frequency.setValueAtTime(baseFreq * 1.04, now);
-    osc1.frequency.linearRampToValueAtTime(baseFreq * 0.8, now + 0.6);
+    osc2.frequency.setValueAtTime(baseFreq * (isBat ? 1.12 : 1.04), now);
+    osc1.frequency.linearRampToValueAtTime(baseFreq * (isBat ? 0.58 : 0.8), now + (isBat ? 0.32 : 0.6));
 
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(isBoss ? 280 : 420, now);
-    filter.Q.value = 4.0;
+    filter.frequency.setValueAtTime(isBoss ? 280 : isBat ? 1450 : isCrawler ? 560 : 420, now);
+    filter.Q.value = isBat ? 5.5 : 4.0;
 
-    const duration = isBoss ? 1.4 : 0.8;
+    const duration = isBoss ? 1.4 : isBat ? 0.36 : 0.8;
     gain.gain.setValueAtTime(0.01, now);
     gain.gain.linearRampToValueAtTime(isBoss ? 0.75 : 0.5, now + 0.15);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
@@ -545,13 +555,14 @@ export class AudioManager {
     const panner = this._createPanner(position);
 
     const isBoss = type === 'boss';
+    const isBat = type === 'bat';
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(isBoss ? 90 : 140, now);
-    osc.frequency.exponentialRampToValueAtTime(25, now + (isBoss ? 1.2 : 0.45));
+    osc.type = isBat ? 'triangle' : 'sawtooth';
+    osc.frequency.setValueAtTime(isBoss ? 90 : isBat ? 520 : 140, now);
+    osc.frequency.exponentialRampToValueAtTime(isBat ? 95 : 25, now + (isBoss ? 1.2 : isBat ? 0.28 : 0.45));
     gain.gain.setValueAtTime(isBoss ? 0.8 : 0.5, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (isBoss ? 1.3 : 0.5));
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (isBoss ? 1.3 : isBat ? 0.32 : 0.5));
 
     if (panner) {
       osc.connect(gain);

@@ -3,6 +3,8 @@
   "blinkTime": 4,
   "dropChance": {
     "normal": 0.03,
+    "crawler": 0.03,
+    "bat": 0.03,
     "spitter": 0.04,
     "elite": 0.2,
     "boss": 1

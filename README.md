@@ -55,7 +55,10 @@ Le joueur débute chaque partie avec deux armes, puis débloque une nouvelle arm
 ### 3. Bestiaire & Vagues infinies
 Les ennemis apparaissent par vagues de plus en plus nombreuses et résistantes (jusqu'à **50 monstres actifs simultanément**, le surplus attendant en file de spawn) :
 
-- **Zombie Normal** (*dès la vague 1*) : Poursuit le joueur au corps à corps.
+- **Pool de monstres standards (*dès la vague 1*, pondéré via `standardPool` dans `waves.json`)** :
+  - **Zombie Normal** : Poursuit le joueur au corps à corps.
+  - **Rampant (*Crawler*)** : Infecté mutilé rampant rapidement au ras du sol (`0.82 m`), forçant à abaisser la visée.
+  - **Chauve-souris infectée (*Bat*)** : Prédateur ailé rapide et fragile volant à hauteur d'yeux par-dessus les caisses basses avant de piquer au contact.
 - **Cracheur / Spitter** (*dès la vague 3*) : Fragile mais garde ses distances et crache des globes d'acide lents esquivables (notamment en sautant).
 - **Zombie Élite** (*dès la vague 5*) : Juggernaut tactique rapide et lourdement blindé, plus généreux en butin.
 - **Boss Goliath** (*toutes les 10 vagues*) : Colosse démoniaque aux PV massifs. Sa mort garantit le drop d'un **plastron (+100 armure)** et d'un **boost temporaire**.

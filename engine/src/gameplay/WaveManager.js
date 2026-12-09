@@ -173,9 +173,9 @@ export class WaveManager extends Emitter {
     for (let i = 0; i < eliteCount; i++) queue.push('elite');
     for (let i = 0; i < spitterCount; i++) queue.push('spitter');
 
-    // Le reste est constitué de zombies normaux
+    // Le reste est tiré depuis le pool de monstres standards (normal, rampant, chauve-souris infectée)
     const remaining = Math.max(0, totalMobs - queue.length);
-    for (let i = 0; i < remaining; i++) queue.push('normal');
+    this._fillStandardPool(queue, remaining);
 
     // Mélange aléatoire de la file de spawn (sauf le boss placé en tête ou distribué)
     this._shuffleArray(queue);
@@ -206,6 +206,61 @@ export class WaveManager extends Emitter {
     }
 
     this._updateUi();
+  }
+
+  /**
+   * Répartit les emplacements du pool standard (`normal`, `crawler`, `bat`) selon les poids
+   * et vagues d'entrée définis dans `waves.json › standardPool`, avec quotas proportionnels
+   * + tirage pondéré sur le reste pour garantir une variété équilibrée dès la vague 1.
+   * @param {string[]} queue
+   * @param {number} count
+   */
+  _fillStandardPool(queue, count) {
+    if (count <= 0) return;
+
+    const poolCfg = this.config.standardPool || {
+      normal: { startWave: 1, weight: 52 },
+      crawler: { startWave: 1, weight: 25 },
+      bat: { startWave: 1, weight: 23 },
+    };
+
+    const eligible = Object.entries(poolCfg)
+      .filter(([, entry]) => entry && this.wave >= (entry.startWave ?? 1) && (entry.weight ?? 0) > 0)
+      .map(([id, entry]) => ({ id, weight: entry.weight }));
+
+    if (eligible.length === 0) {
+      for (let i = 0; i < count; i++) queue.push('normal');
+      return;
+    }
+
+    const totalWeight = eligible.reduce((acc, e) => acc + e.weight, 0);
+    let assigned = 0;
+    const remainders = [];
+
+    for (const e of eligible) {
+      const exact = (count * e.weight) / totalWeight;
+      const base = Math.floor(exact);
+      for (let k = 0; k < base; k++) queue.push(e.id);
+      assigned += base;
+      remainders.push({ id: e.id, frac: exact - base + 0.05 });
+    }
+
+    // Distribue les places restantes par tirage aléatoire pondéré sur les restes fractionnaires
+    let left = count - assigned;
+    while (left > 0) {
+      const remSum = remainders.reduce((acc, r) => acc + r.frac, 0);
+      let roll = Math.random() * remSum;
+      let chosen = remainders[0].id;
+      for (const r of remainders) {
+        roll -= r.frac;
+        if (roll <= 0) {
+          chosen = r.id;
+          break;
+        }
+      }
+      queue.push(chosen);
+      left--;
+    }
   }
 
   /**

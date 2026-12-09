@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ObjectPool } from '../core/ObjectPool.js';
 import { Emitter, GameState } from '../core/Game.js';
+import { ENEMY_IDS } from '../core/ConfigLoader.js';
 import { createEnemySpritesheet, createAcidTexture } from '../../sprite/EnemySprites.js';
 
 const DEG = Math.PI / 180;
@@ -53,13 +54,14 @@ export class Enemy {
     this.deathTimer = 0;
     this.steerSide = Math.random() < 0.5 ? 1 : -1;
     this.avoidTimer = 0;
+    this._bobSeed = Math.random() * Math.PI * 2;
 
     // Sprite billboard avec texture dédiée (clone indépendant pour offset/repeat)
     this.texture = baseTexture.clone();
     this.texture.repeat.set(1 / 4, 1 / 3);
     this._setFrame(0, 0);
 
-    const aspect = config.radius * 2.8;
+    const aspect = config.spriteWidth > 0 ? config.spriteWidth : config.radius * 2.8;
     this.material = new THREE.SpriteMaterial({
       map: this.texture,
       transparent: true,
@@ -100,9 +102,14 @@ export class Enemy {
   reset(x, z, groundY, scale = {}) {
     this.body.x = x;
     this.body.z = z;
-    this.body.y = groundY;
+    if (this.config.flying) {
+      this.body.y = groundY + (this.config.flyHeight || 1.45);
+      this.body.onGround = false;
+    } else {
+      this.body.y = groundY;
+      this.body.onGround = true;
+    }
     this.body.vy = 0;
-    this.body.onGround = true;
 
     this.damageScale = scale.damage ?? 1;
     this.speedScale = scale.speed ?? 1;
@@ -294,6 +301,15 @@ export class Enemy {
     // Gestion de la mort
     if (this.state === 'DYING') {
       this.deathTimer -= dt;
+      // Une créature volante abattue retombe au sol pendant son animation de mort
+      if (this.config.flying) {
+        const groundY = physics.groundHeight(this.body.x, this.body.z, this.body.radius);
+        if (this.body.y > groundY) {
+          this.body.vy -= 18 * dt;
+          this.body.y = Math.max(groundY, this.body.y + this.body.vy * dt);
+          this._syncVisual();
+        }
+      }
       // 4 frames sur 0.8 s
       const frame = Math.min(3, Math.floor((1 - this.deathTimer / 0.8) * 4));
       this._setFrame(2, frame);
@@ -362,11 +378,30 @@ export class Enemy {
         this.avoidTimer = 0.5;
       }
     }
-    physics.moveVertical(mb, dt, player.cfg.gravity);
 
-    // Attaque au contact
+    if (this.config.flying) {
+      // Vol actif : plane au-dessus des caisses basses et pique à hauteur de visage à courte distance
+      const groundY = physics.groundHeight(mb.x, mb.z, mb.radius);
+      const baseFly = this.config.flyHeight || 1.45;
+      const flapBob = Math.sin(this.animTimer * 8.5 + this._bobSeed) * 0.2;
+      const swoopT = dist < 3.2 ? (1 - dist / 3.2) : 0;
+      const cruiseY = Math.max(groundY + 0.45, baseFly) + flapBob;
+      const attackY = pb.y + player.cfg.height * 0.62 + flapBob * 0.4;
+      const desiredY = cruiseY + (attackY - cruiseY) * swoopT;
+      const maxY = enemies.map.ceilingHeight - mb.height - 0.12;
+      const targetY = Math.max(groundY + 0.35, Math.min(maxY, desiredY));
+      mb.y += (targetY - mb.y) * Math.min(1, dt * 6.5);
+      mb.vy = 0;
+      mb.onGround = false;
+    } else {
+      physics.moveVertical(mb, dt, player.cfg.gravity);
+    }
+
+    // Attaque au contact (portée horizontale + portée verticale compatible vol / rampant)
     const contactRange = this.config.attackRange + pb.radius;
-    if (dist <= contactRange) {
+    const vertDist = Math.abs((mb.y + mb.height * 0.5) - (pb.y + pb.height * 0.5));
+    const vertReach = (pb.height + mb.height) * 0.65;
+    if (dist <= contactRange && vertDist <= vertReach) {
       if (this.attackCooldown <= 0) {
         this.state = 'ATTACK';
         this.animTimer = 0;
@@ -376,7 +411,7 @@ export class Enemy {
       }
     }
 
-    // Animation (marche / attaque)
+    // Animation (marche / vol / attaque)
     this.animTimer += dt;
     if (this.state === 'ATTACK') {
       // Animation d'attaque complète en 4 frames sur 0.4 s
@@ -388,8 +423,9 @@ export class Enemy {
         this.animTimer = 0;
       }
     } else {
-      // Animation de marche en boucle (cadencée selon la vitesse)
-      const walkFrame = Math.floor(this.animTimer * (speed * 1.8)) % 4;
+      // Animation en boucle (battement d'ailes rapide pour la chauve-souris, sinon cadencée sur la vitesse)
+      const animRate = this.config.flying ? 11.5 : (speed * 1.8);
+      const walkFrame = Math.floor(this.animTimer * animRate) % 4;
       this._setFrame(0, walkFrame);
     }
 
@@ -421,23 +457,31 @@ export class Enemies extends Emitter {
     this.config = raw.normal ? raw : (raw.enemies || raw);
 
     this.activeMobs = [];
-    this._textures = {
-      normal: createEnemySpritesheet('normal'),
-      spitter: createEnemySpritesheet('spitter'),
-      elite: createEnemySpritesheet('elite'),
-      boss: createEnemySpritesheet('boss'),
-    };
+    this._textures = {};
+    for (const type of ENEMY_IDS) {
+      if (this.config[type]) {
+        this._textures[type] = createEnemySpritesheet(type);
+      }
+    }
     this._acidTexture = createAcidTexture();
 
     // Géométries et matériau de collision partagés (zéro duplication GPU, 0 draw call sur layer 1)
     this._sharedColliderMat = new THREE.MeshBasicMaterial();
     this._sharedColliderGeos = {};
-    const poolSizes = { normal: 32, spitter: 12, elite: 12, boss: 2 };
+    const poolSizes = {
+      normal: 26,
+      crawler: 18,
+      bat: 18,
+      spitter: 12,
+      elite: 12,
+      boss: 2,
+    };
 
     // Pool de mobs pré-alloué par type (garantit 60 FPS stables jusqu'à 50 mobs actifs sans GC)
     this._mobPools = new Map();
-    for (const type of ['normal', 'spitter', 'elite', 'boss']) {
+    for (const type of ENEMY_IDS) {
       const cfg = this.config[type];
+      if (!cfg) continue;
       const geo = new THREE.CylinderGeometry(cfg.radius, cfg.radius, cfg.height, 8);
       this._sharedColliderGeos[type] = geo;
 

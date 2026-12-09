@@ -1057,6 +1057,319 @@ function drawBossZombie(ctx, ox, oy, frameX, frameY) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// 5. RAMPANT (CRAWLER) — Infecté mutilé rampant au sol (64×64 / frame, SZ-48)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function drawCrawlerHead(ctx, ox, oy, hx, hy, mouthOpen = 0) {
+  // Crâne relevé vers l'avant (aligné dans les 42% supérieurs -> y: 6..27 pour les headshots)
+  px(ctx, ox, oy, hx + 2, hy, 16, 16, PALETTE.ashBlack);
+  px(ctx, ox, oy, hx, hy + 2, 20, 12, PALETTE.ashBlack);
+  px(ctx, ox, oy, hx + 1, hy + 1, 18, 14, PALETTE.putridFleshDark);
+  px(ctx, ox, oy, hx + 2, hy + 2, 16, 10, PALETTE.necroticOlive);
+  px(ctx, ox, oy, hx + 4, hy + 2, 10, 4, PALETTE.sicklyMoss);
+  px(ctx, ox, oy, hx + 5, hy + 2, 4, 2, PALETTE.bileHighlight);
+
+  // Calotte crânienne fracturée à gauche
+  px(ctx, ox, oy, hx + 2, hy + 1, 5, 3, PALETTE.bleachedStone);
+  px(ctx, ox, oy, hx + 3, hy + 1, 3, 2, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, hx + 6, hy + 2, 2, 2, PALETTE.goreCrimson);
+
+  // Grands yeux prédateurs ambre/sang au ras du sol
+  px(ctx, ox, oy, hx + 2, hy + 6, 6, 4, PALETTE.voidBlack);
+  px(ctx, ox, oy, hx + 12, hy + 6, 6, 4, PALETTE.voidBlack);
+  px(ctx, ox, oy, hx + 3, hy + 7, 4, 2, PALETTE.vitalCarmine);
+  px(ctx, ox, oy, hx + 4, hy + 7, 2, 1, PALETTE.flashYellow);
+  px(ctx, ox, oy, hx + 13, hy + 7, 4, 2, PALETTE.vitalCarmine);
+  px(ctx, ox, oy, hx + 14, hy + 7, 2, 1, PALETTE.flashYellow);
+
+  // Mâchoire carnassière béante
+  const jawH = 4 + mouthOpen;
+  px(ctx, ox, oy, hx + 3, hy + 11, 14, jawH + 2, PALETTE.ashBlack);
+  px(ctx, ox, oy, hx + 4, hy + 11, 12, jawH + 1, PALETTE.driedBlood);
+  px(ctx, ox, oy, hx + 5, hy + 12, 10, Math.max(2, jawH - 1), PALETTE.voidBlack);
+  for (const tx of [5, 8, 11, 14]) {
+    px(ctx, ox, oy, hx + tx, hy + 11, 1, 2, PALETTE.parchmentWhite);
+  }
+  px(ctx, ox, oy, hx + 6, hy + 10 + jawH, 2, 2, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, hx + 12, hy + 10 + jawH, 2, 2, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, hx + 8, hy + 12 + jawH, 4, 2, PALETTE.arterialRed);
+}
+
+function drawCrawlerTorsoAndTrail(ctx, ox, oy, bx, by, tailShift = 0) {
+  // Traînée sanglante, colonne vertébrale sectionnée et viscères à l'arrière
+  const tx = bx + 10 + tailShift;
+  px(ctx, ox, oy, tx - 6, by + 22, 24, 9, PALETTE.driedBlood);
+  px(ctx, ox, oy, tx - 3, by + 23, 18, 6, PALETTE.goreCrimson);
+  px(ctx, ox, oy, tx + 1, by + 24, 10, 4, PALETTE.arterialRed);
+  // Vertèbres apparentes qui dépassent du torse déchiqueté
+  for (let v = 0; v < 4; v++) {
+    const vx = tx + 3 + v * 3;
+    const vy = by + 20 + v * 2;
+    outlinedBox(ctx, ox, oy, vx, vy, 5, 4, PALETTE.bleachedStone);
+    px(ctx, ox, oy, vx + 1, vy + 1, 2, 1, PALETTE.parchmentWhite);
+  }
+
+  // Épaules voûtées et buste en haillons au ras du sol
+  outlinedBox(ctx, ox, oy, bx, by, 30, 22, PALETTE.darkMud);
+  px(ctx, ox, oy, bx + 2, by + 2, 12, 16, PALETTE.barricadeWood);
+  px(ctx, ox, oy, bx + 3, by + 3, 7, 7, PALETTE.dryEarth);
+  px(ctx, ox, oy, bx + 16, by + 2, 12, 16, PALETTE.charcoal);
+  px(ctx, ox, oy, bx + 18, by + 3, 7, 7, PALETTE.darkSlate);
+
+  // Côtes brisées sous la poitrine
+  px(ctx, ox, oy, bx + 9, by + 10, 12, 10, PALETTE.driedBlood);
+  px(ctx, ox, oy, bx + 10, by + 11, 4, 2, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, bx + 16, by + 11, 4, 2, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, bx + 10, by + 15, 4, 2, PALETTE.bleachedStone);
+  px(ctx, ox, oy, bx + 16, by + 15, 4, 2, PALETTE.bleachedStone);
+}
+
+function drawCrawlerArm(ctx, ox, oy, ax, ay, reachY, isLeft) {
+  // Bras musclé griffant le sol vers l'avant
+  const armH = Math.max(10, reachY - ay);
+  outlinedBox(ctx, ox, oy, ax, ay, 9, armH, PALETTE.putridFleshDark);
+  px(ctx, ox, oy, ax + 2, ay + 2, 5, Math.max(3, armH - 4), PALETTE.necroticOlive);
+  px(ctx, ox, oy, ax + (isLeft ? 2 : 4), ay + 2, 3, 5, PALETTE.sicklyMoss);
+  // Main griffue étalée au sol + griffes ensanglantées
+  const hy = ay + armH - 2;
+  outlinedBox(ctx, ox, oy, ax - 1, hy, 11, 6, PALETTE.necroticOlive);
+  for (const cx of [0, 3, 6, 9]) {
+    px(ctx, ox, oy, ax - 1 + cx, hy + 4, 2, 3, PALETTE.parchmentWhite);
+    px(ctx, ox, oy, ax - 1 + cx, hy + 6, 2, 1, PALETTE.arterialRed);
+  }
+}
+
+function drawCrawlerZombie(ctx, ox, oy, frameX, frameY) {
+  if (frameY === 0) {
+    // ──────── RAMPEMENT TRACTÉ ALTERNÉ (4 frames) ────────
+    const phases = [
+      { lReach: 57, rReach: 48, sway: -2, tail: 3, bob: 0 },
+      { lReach: 52, rReach: 52, sway: 0, tail: 0, bob: 1 },
+      { lReach: 48, rReach: 57, sway: 2, tail: -3, bob: 0 },
+      { lReach: 53, rReach: 51, sway: 0, tail: 1, bob: 1 },
+    ];
+    const p = phases[frameX];
+    drawShadow(ctx, ox, oy, 32 + p.sway, 59, 25, 4);
+
+    const bx = 17 + p.sway;
+    const by = 24 + p.bob;
+    drawCrawlerTorsoAndTrail(ctx, ox, oy, bx, by, p.tail);
+    drawCrawlerArm(ctx, ox, oy, bx - 5, by + 6, p.lReach, true);
+    drawCrawlerArm(ctx, ox, oy, bx + 26, by + 6, p.rReach, false);
+    drawCrawlerHead(ctx, ox, oy, 22 + p.sway, 8 + p.bob, frameX % 2);
+  } else if (frameY === 1) {
+    // ──────── ATTAQUE GRIFFUE BONDISSANTE (4 frames) ────────
+    drawShadow(ctx, ox, oy, 32, 59, 25, 4);
+    const lunge = [0, -3, -4, -1][frameX];
+    const bx = 17;
+    const by = 23 + lunge;
+    drawCrawlerTorsoAndTrail(ctx, ox, oy, bx, by, 0);
+
+    // Bras droit en appui au sol
+    drawCrawlerArm(ctx, ox, oy, bx + 26, by + 7, 56, false);
+
+    // Bras gauche projeté vers le haut/avant avec traînée de griffes sanglantes
+    const slashY = [34, 16, 22, 38][frameX];
+    outlinedBox(ctx, ox, oy, bx - 7, slashY, 11, 20, PALETTE.putridFleshDark);
+    px(ctx, ox, oy, bx - 5, slashY + 2, 7, 15, PALETTE.sicklyMoss);
+    for (const cx of [-7, -3, 1]) {
+      px(ctx, ox, oy, bx + cx, slashY - 4, 2, 5, PALETTE.parchmentWhite);
+      px(ctx, ox, oy, bx + cx, slashY - 5, 2, 2, PALETTE.vitalCarmine);
+    }
+    if (frameX === 1 || frameX === 2) {
+      // Arc de lacération rouge vif
+      px(ctx, ox, oy, 7, 14, 3, 16, PALETTE.vitalCarmine);
+      px(ctx, ox, oy, 10, 12, 2, 12, PALETTE.flashYellow);
+    }
+    drawCrawlerHead(ctx, ox, oy, 22, 6 + lunge, frameX === 1 || frameX === 2 ? 4 : 1);
+  } else {
+    // ──────── MORT ÉCRASÉE AU SOL (4 frames) ────────
+    drawShadow(ctx, ox, oy, 32, 59, 26, 4);
+    if (frameX === 0) {
+      drawCrawlerTorsoAndTrail(ctx, ox, oy, 17, 28, 2);
+      drawCrawlerArm(ctx, ox, oy, 9, 34, 56, true);
+      drawCrawlerArm(ctx, ox, oy, 45, 34, 56, false);
+      drawCrawlerHead(ctx, ox, oy, 22, 14, 3);
+      px(ctx, ox, oy, 24, 10, 14, 6, PALETTE.vitalCarmine);
+    } else if (frameX === 1) {
+      px(ctx, ox, oy, 10, 50, 44, 9, PALETTE.driedBlood);
+      outlinedBox(ctx, ox, oy, 14, 36, 34, 16, PALETTE.darkMud);
+      outlinedBox(ctx, ox, oy, 5, 44, 12, 9, PALETTE.necroticOlive);
+      outlinedBox(ctx, ox, oy, 46, 45, 12, 9, PALETTE.necroticOlive);
+      outlinedBox(ctx, ox, oy, 22, 32, 18, 12, PALETTE.putridFleshDark);
+      px(ctx, ox, oy, 26, 30, 10, 5, PALETTE.arterialRed);
+    } else {
+      // Cadavre aplati dans une flaque écarlate (frames 2 & 3)
+      px(ctx, ox, oy, 7, 51, 50, 9, PALETTE.driedBlood);
+      px(ctx, ox, oy, 12, 53, 40, 6, PALETTE.goreCrimson);
+      if (frameX === 3) px(ctx, ox, oy, 18, 55, 26, 3, PALETTE.arterialRed);
+      outlinedBox(ctx, ox, oy, 15, 44, 32, 11, PALETTE.darkMud);
+      px(ctx, ox, oy, 18, 46, 14, 6, PALETTE.barricadeWood);
+      outlinedBox(ctx, ox, oy, 5, 48, 11, 7, PALETTE.putridFleshDark);
+      outlinedBox(ctx, ox, oy, 47, 49, 11, 7, PALETTE.putridFleshDark);
+      px(ctx, ox, oy, 25, 47, 8, 4, PALETTE.bleachedStone);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 6. CHAUVE-SOURIS INFECTÉE (BAT) — Prédateur ailé rabique (64×64 / frame, SZ-48)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function drawBatWing(ctx, ox, oy, side, pose) {
+  // side: -1 (aile gauche), +1 (aile droite) ; centre d'attache épaule = (32 + side*7, 26)
+  const sx = 32 + side * 7;
+  // Poses: 0 = ailes hautes ('V'), 1 = envergure plane large, 2 = battement bas ('M'), 3 = repli intermédiaire
+  const wingProfiles = [
+    { tipX: 23, tipY: 5, midX: 15, midY: 9, lowY: 29 },
+    { tipX: 28, tipY: 16, midX: 18, midY: 14, lowY: 36 },
+    { tipX: 25, tipY: 42, midX: 17, midY: 25, lowY: 52 },
+    { tipX: 21, tipY: 19, midX: 13, midY: 17, lowY: 38 },
+  ];
+  const wp = wingProfiles[pose] || wingProfiles[1];
+
+  // Tracé colonne par colonne de la membrane cuirassée déchirée entre l'épaule et l'extrémité
+  const span = wp.tipX;
+  for (let d = 1; d <= span; d++) {
+    const t = d / span;
+    const x = sx + side * d;
+    const topY = Math.round(
+      t < 0.55
+        ? 24 + (wp.midY - 24) * (t / 0.55)
+        : wp.midY + (wp.tipY - wp.midY) * ((t - 0.55) / 0.45),
+    );
+    // Festons inférieurs de membrane de chauve-souris (3 arcs entre les phalanges)
+    const scallop = Math.round(Math.abs(Math.sin(t * Math.PI * 3)) * 5);
+    const botY = Math.round(35 + (wp.lowY - 35) * Math.sin(t * Math.PI * 0.85)) - scallop;
+    const hMem = Math.max(3, botY - topY);
+
+    px(ctx, ox, oy, x, topY - 1, 1, hMem + 2, PALETTE.voidBlack);
+    px(ctx, ox, oy, x, topY + 1, 1, Math.max(1, hMem - 1), d % 3 === 0 ? PALETTE.necroticPurpleDark : PALETTE.spitterViolet);
+    // Os du bras supérieur le long du bord d'attaque
+    px(ctx, ox, oy, x, topY, 1, 2, t < 0.7 ? PALETTE.bleachedStone : PALETTE.bruisedViolet);
+
+    // Nervures osseuses internes & plaies infectées sur la membrane
+    if (d === Math.round(span * 0.38) || d === Math.round(span * 0.7)) {
+      px(ctx, ox, oy, x, topY + 1, 1, Math.max(2, hMem - 2), PALETTE.dryEarth);
+    }
+    if (d >= 8 && d <= 11 && hMem > 8) {
+      px(ctx, ox, oy, x, topY + 5, 1, 3, PALETTE.goreCrimson);
+    }
+  }
+  // Griffe osseuse au coude de l'aile
+  const clawX = sx + side * Math.round(span * 0.52);
+  px(ctx, ox, oy, clawX, wp.midY - 3, 2, 3, PALETTE.parchmentWhite);
+}
+
+function drawBatBodyAndHead(ctx, ox, oy, by, mouthOpen = 0, zoom = 0) {
+  // Grandes oreilles pointues nervurées (dans la zone headshot y: 3..26)
+  for (const side of [-1, 1]) {
+    const ex = side < 0 ? 22 - zoom : 37 + zoom;
+    px(ctx, ox, oy, ex, by + 3, 5, 11, PALETTE.voidBlack);
+    px(ctx, ox, oy, ex + 1, by + 1, 3, 3, PALETTE.voidBlack);
+    px(ctx, ox, oy, ex + 1, by + 3, 3, 9, PALETTE.spitterViolet);
+    px(ctx, ox, oy, ex + 2, by + 5, 1, 6, PALETTE.goreCrimson);
+  }
+
+  // Crâne bestial rabique (4 yeux infectés luisants + crocs)
+  const hw = 16 + zoom * 2;
+  const hx = 32 - (hw >> 1);
+  outlinedBox(ctx, ox, oy, hx, by + 10, hw, 15, PALETTE.charcoal, PALETTE.voidBlack);
+  px(ctx, ox, oy, hx + 2, by + 11, hw - 4, 7, PALETTE.spitterViolet);
+  px(ctx, ox, oy, hx + 4, by + 11, hw - 8, 3, PALETTE.bruisedViolet);
+
+  // Yeux principaux écarlates + ocelles mutagènes secondaires
+  px(ctx, ox, oy, hx + 2, by + 14, 4, 3, PALETTE.voidBlack);
+  px(ctx, ox, oy, hx + hw - 6, by + 14, 4, 3, PALETTE.voidBlack);
+  px(ctx, ox, oy, hx + 3, by + 15, 3, 2, PALETTE.vitalCarmine);
+  px(ctx, ox, oy, hx + 4, by + 15, 1, 1, PALETTE.flashYellow);
+  px(ctx, ox, oy, hx + hw - 5, by + 15, 3, 2, PALETTE.vitalCarmine);
+  px(ctx, ox, oy, hx + hw - 5, by + 15, 1, 1, PALETTE.flashYellow);
+
+  // Gueule ouverte garnie de longs crocs blancs et d'écume sanglante
+  const mH = 4 + mouthOpen;
+  px(ctx, ox, oy, hx + 3, by + 19, hw - 6, mH + 2, PALETTE.voidBlack);
+  px(ctx, ox, oy, hx + 4, by + 20, hw - 8, mH, PALETTE.driedBlood);
+  px(ctx, ox, oy, hx + 4, by + 19, 2, 4, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, hx + hw - 6, by + 19, 2, 4, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, hx + 6, by + 19 + mH, 1, 2, PALETTE.parchmentWhite);
+  px(ctx, ox, oy, hx + hw - 7, by + 19 + mH, 1, 2, PALETTE.parchmentWhite);
+  if (mouthOpen > 0) {
+    px(ctx, ox, oy, 31, by + 21 + mH, 2, 3, PALETTE.vitalCarmine);
+  }
+
+  // Thorax infecté gonflé de pustules + côtes apparentes
+  outlinedBox(ctx, ox, oy, 24, by + 24, 16, 17, PALETTE.deepCharcoal, PALETTE.voidBlack);
+  px(ctx, ox, oy, 26, by + 26, 12, 13, PALETTE.burntRust);
+  px(ctx, ox, oy, 28, by + 27, 8, 9, PALETTE.goreCrimson);
+  px(ctx, ox, oy, 27, by + 28, 3, 1, PALETTE.bleachedStone);
+  px(ctx, ox, oy, 34, by + 28, 3, 1, PALETTE.bleachedStone);
+  px(ctx, ox, oy, 27, by + 31, 3, 1, PALETTE.bleachedStone);
+  px(ctx, ox, oy, 34, by + 31, 3, 1, PALETTE.bleachedStone);
+  px(ctx, ox, oy, 30, by + 33, 4, 3, PALETTE.vitalCarmine); // cœur/pustule
+
+  // Pattes arrière crochues repliées sous l'abdomen
+  for (const lx of [26, 35]) {
+    outlinedBox(ctx, ox, oy, lx, by + 40, 3, 7, PALETTE.charcoal, PALETTE.voidBlack);
+    px(ctx, ox, oy, lx - 1, by + 46, 2, 2, PALETTE.parchmentWhite);
+    px(ctx, ox, oy, lx + 2, by + 46, 2, 2, PALETTE.parchmentWhite);
+  }
+}
+
+function drawBatZombie(ctx, ox, oy, frameX, frameY) {
+  if (frameY === 0) {
+    // ──────── VOL BATTU EN 4 PHASES (pas d'ombre au sol en plein air) ────────
+    const bodyBob = [2, 0, -3, 0][frameX];
+    drawBatWing(ctx, ox, oy, -1, frameX);
+    drawBatWing(ctx, ox, oy, 1, frameX);
+    drawBatBodyAndHead(ctx, ox, oy, 4 + bodyBob, frameX === 2 ? 2 : 0, 0);
+  } else if (frameY === 1) {
+    // ──────── PIQUÉ & MORSURE RABIQUE (4 frames) ────────
+    const wingPoses = [0, 1, 2, 3];
+    const zoom = frameX === 1 || frameX === 2 ? 1 : 0;
+    drawBatWing(ctx, ox, oy, -1, wingPoses[frameX]);
+    drawBatWing(ctx, ox, oy, 1, wingPoses[frameX]);
+    drawBatBodyAndHead(ctx, ox, oy, 3, frameX === 1 || frameX === 2 ? 5 : 1, zoom);
+    if (frameX === 1 || frameX === 2) {
+      // Éclats de morsure écarlates autour des crocs
+      px(ctx, ox, oy, 19, 22, 4, 2, PALETTE.vitalCarmine);
+      px(ctx, ox, oy, 41, 22, 4, 2, PALETTE.vitalCarmine);
+      px(ctx, ox, oy, 21, 26, 2, 2, PALETTE.flashYellow);
+      px(ctx, ox, oy, 41, 26, 2, 2, PALETTE.flashYellow);
+    }
+  } else {
+    // ──────── CHUTE & ÉCRASEMENT AU SOL (4 frames) ────────
+    if (frameX === 0) {
+      // Impact mortel en vol : ailes disloquées + gerbe de sang
+      drawBatWing(ctx, ox, oy, -1, 0);
+      drawBatWing(ctx, ox, oy, 1, 2);
+      drawBatBodyAndHead(ctx, ox, oy, 10, 4, 0);
+      px(ctx, ox, oy, 26, 18, 12, 8, PALETTE.vitalCarmine);
+      px(ctx, ox, oy, 22, 14, 4, 4, PALETTE.arterialRed);
+    } else if (frameX === 1) {
+      // Chute en vrille ailes repliées
+      outlinedBox(ctx, ox, oy, 14, 22, 14, 24, PALETTE.spitterViolet, PALETTE.voidBlack);
+      outlinedBox(ctx, ox, oy, 36, 26, 14, 22, PALETTE.necroticPurpleDark, PALETTE.voidBlack);
+      outlinedBox(ctx, ox, oy, 24, 26, 16, 20, PALETTE.burntRust, PALETTE.voidBlack);
+      px(ctx, ox, oy, 28, 22, 8, 8, PALETTE.vitalCarmine);
+    } else {
+      // Carcasse ailée écrasée au sol (frames 2 & 3)
+      drawShadow(ctx, ox, oy, 32, 58, 24, 4);
+      px(ctx, ox, oy, 12, 51, 40, 8, PALETTE.driedBlood);
+      px(ctx, ox, oy, 18, 53, 28, 5, PALETTE.goreCrimson);
+      // Membranes d'ailes étalées au sol
+      outlinedBox(ctx, ox, oy, 6, 46, 20, 9, PALETTE.necroticPurpleDark, PALETTE.voidBlack);
+      outlinedBox(ctx, ox, oy, 38, 47, 20, 9, PALETTE.spitterViolet, PALETTE.voidBlack);
+      px(ctx, ox, oy, 8, 47, 14, 2, PALETTE.bleachedStone);
+      px(ctx, ox, oy, 42, 48, 14, 2, PALETTE.bleachedStone);
+      // Corps inerte au centre
+      outlinedBox(ctx, ox, oy, 24, 44, 16, 11, PALETTE.charcoal, PALETTE.voidBlack);
+      px(ctx, ox, oy, 28, 47, 8, 5, PALETTE.arterialRed);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // ASSEMBLAGE DE LA SPRITESHEET 256×192 (4 colonnes × 3 lignes de 64×64)
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1083,6 +1396,12 @@ export function createEnemySpritesheet(type) {
       switch (type) {
         case 'normal':
           drawNormalZombie(ctx, ox, oy, frameX, frameY);
+          break;
+        case 'crawler':
+          drawCrawlerZombie(ctx, ox, oy, frameX, frameY);
+          break;
+        case 'bat':
+          drawBatZombie(ctx, ox, oy, frameX, frameY);
           break;
         case 'spitter':
           drawSpitterZombie(ctx, ox, oy, frameX, frameY);

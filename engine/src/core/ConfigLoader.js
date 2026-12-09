@@ -327,7 +327,7 @@ export const WEAPONS_SCHEMA = {
   },
 };
 
-export const ENEMY_IDS = ['normal', 'spitter', 'elite', 'boss'];
+export const ENEMY_IDS = ['normal', 'crawler', 'bat', 'spitter', 'elite', 'boss'];
 
 /** Schéma d'un ennemi dans `config/enemies.json`. */
 const enemySchema = () => ({
@@ -340,8 +340,11 @@ const enemySchema = () => ({
     attackRate: num(0.1, 20, 1),
     attackRange: num(0.1, 10, 1.25),
     radius: num(0.1, 5, 0.4),
-    height: num(0.5, 10, 1.8),
+    height: num(0.3, 10, 1.8),
+    spriteWidth: num(0, 10, 0),
     headRatio: num(0.05, 0.9, 0.25),
+    flying: bool(false),
+    flyHeight: num(0, 10, 1.45),
     color: color('#4a6844'),
     preferredDistance: num(0, 100, 0),
     projectileRange: num(0, 500, 0),
@@ -405,6 +408,32 @@ export const WAVES_SCHEMA = {
       fields: {
         startWave: num(1, 10000, 3, { integer: true }),
         share: num(0, 1, 0.2),
+      },
+    },
+    standardPool: {
+      type: 'object',
+      fields: {
+        normal: {
+          type: 'object',
+          fields: {
+            startWave: num(1, 10000, 1, { integer: true }),
+            weight: num(0, 1000, 52),
+          },
+        },
+        crawler: {
+          type: 'object',
+          fields: {
+            startWave: num(1, 10000, 1, { integer: true }),
+            weight: num(0, 1000, 25),
+          },
+        },
+        bat: {
+          type: 'object',
+          fields: {
+            startWave: num(1, 10000, 1, { integer: true }),
+            weight: num(0, 1000, 23),
+          },
+        },
       },
     },
     boss: {
@@ -513,6 +542,8 @@ export const BOOSTS_SCHEMA = {
       type: 'object',
       fields: {
         normal: num(0, 1, 0.03),
+        crawler: num(0, 1, 0.03),
+        bat: num(0, 1, 0.03),
         spitter: num(0, 1, 0.04),
         elite: num(0, 1, 0.2),
         boss: num(0, 1, 1),
