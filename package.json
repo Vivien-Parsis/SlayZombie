@@ -8,7 +8,6 @@
   "type": "module",
   "main": "electron-main.js",
   "dependencies": {
-    "howler": "^2.2.4",
     "three": "^0.186.1"
   },
   "devDependencies": {
@@ -50,5 +49,8 @@
     "portable": {
       "artifactName": "SlayZombie-${version}-Portable.${ext}"
     }
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
   }
 }

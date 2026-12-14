@@ -11,7 +11,7 @@ Le jeu ce déroulera dans un univers post-apocalyptique où le joueur incarne un
 - **Bundler & Outillage** : Vite
 - **Application Desktop** : Electron
 - **Physique & Collisions** : Détection AABB (Axis-Aligned Bounding Box) custom pour des déplacements rapides et réactifs type Doom
-- **Audio** : Web Audio API / Howler.js (support de l'audio 3D spatialisé)
+- **Audio** : Web Audio API (support de l'audio 3D spatialisé)
 - **Déploiement Web** : Docker (serveur Nginx Alpine multi-stage)
 
 ## Contrainte
@@ -171,7 +171,7 @@ SlayZombie/
 
 ### Phase 0 — Initialisation du projet
 
-- [x] `package.json` : dépendances (three, vite, electron, electron-builder, howler) + scripts (`dev`, `build`, `preview`, `electron`, `electron:build`)
+- [x] `package.json` : dépendances (three, vite, electron, electron-builder) + scripts (`dev`, `build`, `preview`, `electron`, `electron:build`)
 - [x] `vite.config.js` : `base: './'` (obligatoire pour Electron), gestion des assets
 - [x] `.gitignore`, `SOURCE.md` (vide, rempli au fur et à mesure)
 - [x] `index.html` + `engine/styles/main.css` : canvas plein écran, conteneurs HUD et menus
